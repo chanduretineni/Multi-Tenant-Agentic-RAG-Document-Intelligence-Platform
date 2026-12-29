@@ -36,7 +36,7 @@ Prerequisite reading: [`01-architecture-and-schema.md`](01-architecture-and-sche
   4. Unit tests: `tests/unit/test_config.py` (short secret rejected, role parsing), `tests/unit/test_logging.py` (bound `tenant_id` appears in JSON output).
 - **Relevant context:** `01 §3`, error envelope in `01 §6`.
 - **Verify:** `pytest tests/unit/test_config.py tests/unit/test_logging.py -q`.
-- **Status:** `[ ] pending`
+- **Status:** `[x] done` — verified with `pytest tests/unit/test_config.py tests/unit/test_logging.py -q` (8 passed) and `pytest -m unit -q` (10 passed).
 
 ## P1-T03 — Docker Compose, Dockerfile, MinIO bucket init
 
@@ -48,7 +48,7 @@ Prerequisite reading: [`01-architecture-and-schema.md`](01-architecture-and-sche
   3. Document in `README.md` stub: `cp .env.example .env && make up`. `make up` = `docker compose up -d`; `.env.example` pins `PGVECTOR_IMAGE=pgvector/pgvector:0.8.7-pg16` and sets `LANGGRAPH_STRICT_MSGPACK=true` (see P1-T02).
 - **Relevant context:** `01 §1` architecture, `01 §3` env, torch CPU guardrail.
 - **Verify:** `docker compose --profile app config -q && docker compose up -d && docker compose ps` (postgres, redis, minio `healthy`; minio-init exited 0); `docker build -t rag-platform:dev .` succeeds and `docker run --rm rag-platform:dev python -c "import torch; print(torch.version.cuda)"` prints `None` (CPU-only); `docker compose exec postgres psql -U rag -d rag -c "CREATE EXTENSION IF NOT EXISTS vector; SELECT extversion FROM pg_extension WHERE extname='vector';"` shows `>= 0.8.7` for the pinned image. `api`/`worker`/`beat` are verified in P1-T11.
-- **Status:** `[ ] pending`
+- **Status:** `[x] done` — verified with `docker compose --profile app config -q`, `docker compose up -d`, `docker compose ps` (postgres, redis, minio healthy; minio-init exited 0), `docker build -t rag-platform:dev .`, CPU torch check printing `None`, and pgvector version `0.8.7`.
 
 ## P1-T04 — Database layer and Alembic migrations
 
@@ -266,3 +266,13 @@ Exit criteria: all commands succeed as annotated; `pytest -q` shows 0 failures; 
 - **Makefile:** includes later-phase targets (`seed`, `eval-t*`, `loadtest-*`) whose scripts do not exist yet; `make smoke` is added in P1-T11.
 - **File encoding gotcha:** on this machine PowerShell 5 `Set-Content -Encoding utf8` writes a BOM; write source files with the editor tools or `[System.IO.File]::WriteAllText(path, text, New-Object System.Text.UTF8Encoding($false))`. `write_file` cannot write `.gitignore` (blocked by its own ignore rules); use the shell.
 - **Plan-file editing gotcha:** do not issue several edits to the same plan file in one parallel batch; two earlier batches lost edits this way (re-applied and re-verified).
+
+### P1-T02
+- **Config & Settings:** `app/config.py` exports `LANGGRAPH_STRICT_MSGPACK` to `os.environ` on module load and validates that it is `true` when `APP_ENV == 'prod'`. Secret fields (`JWT_SECRET`, `API_KEY_HMAC_SECRET`) enforce >= 32 characters; `EMBEDDING_DIM` is strictly constrained to `{384, 768, 1024, 1536}` and `<= 2000`; `UPLOAD_ROLES` and `APPROVER_ROLES` parse comma-separated strings to `frozenset[str]`. `get_settings()` is cached via `lru_cache`.
+- **Logging:** `app/logging_config.py::configure_logging()` sets up structlog with JSON rendering (or console when `LOG_JSON=false`), timestamps, log levels, exception info formatting, contextvars merging, and routes stdlib logging into structlog. `bind_request_context()` and `clear_request_context()` manage request-scoped correlation IDs.
+- **Errors:** `app/core/errors.py` provides `AppError` and specialized subclasses (`Unauthenticated`, `Forbidden`, `NotFound`, `Conflict`, `PayloadTooLarge`, `UnsupportedMedia`, `RateLimited`, `UpstreamUnavailable`) and `register_exception_handlers()` rendering the standard `01 §6` error envelope (`{"error": {"code": "...", "message": "...", "request_id": "..."}}`).
+
+### P1-T03
+- **Compose Services:** `docker-compose.yml` configures `postgres` (`pgvector/pgvector:0.8.7-pg16`, port 5433), `redis` (`redis:7-alpine`, port 6380), `minio` (`minio/minio:latest`, ports 9000/9001), and `minio-init` (`minio/mc:latest`, creates `${S3_BUCKET}` idempotently). App services (`migrate`, `api`, `worker`, `beat`) are staged under `profiles: ["app"]` with in-network service URLs and `LANGGRAPH_STRICT_MSGPACK="true"`.
+- **Dockerfile:** Multi-stage `python:3.12-slim` image installing CPU-only torch wheel from `requirements/torch-cpu.txt` before package dependencies. Includes offline model pre-caching via `scripts/download_models.py` into `/opt/hf` (`BAAI/bge-small-en-v1.5` and `cross-encoder/ms-marco-MiniLM-L-6-v2`) and runs as non-root `appuser` (UID 1000).
+- **Stub Entrypoints:** Minimal runnable `app/main.py` (`GET /healthz`) and `app/worker/celery_app.py` prevent crash loops and provide early test targets.
