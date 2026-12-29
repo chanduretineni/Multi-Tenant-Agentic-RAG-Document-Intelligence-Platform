@@ -9,9 +9,13 @@ from alembic.config import Config
 from sqlalchemy import Engine, create_engine, text
 from sqlalchemy.engine import make_url
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
+from sqlalchemy.orm import sessionmaker
 
 from app.config import get_settings
 from app.db.session_sync import build_sync_engine
+from app.providers.embeddings.mock import MockEmbedder
+from app.storage.s3 import get_s3_storage
+from app.worker.resources import WorkerResources, set_worker_resources
 
 
 def _alembic_config(url: str) -> Config:
@@ -74,3 +78,16 @@ def _truncate_tables(sync_engine: Engine) -> Iterator[None]:
         ).scalar_one()
         if tables:
             conn.execute(text(f"TRUNCATE {tables} RESTART IDENTITY CASCADE"))
+
+
+@pytest.fixture
+def worker_env(sync_engine: Engine) -> Iterator[WorkerResources]:
+    """Point the Celery task/pipeline at the throwaway DB, real MinIO and a mock embedder."""
+    resources = WorkerResources(
+        session_factory=sessionmaker(sync_engine, expire_on_commit=False),
+        storage=get_s3_storage(),
+        embedder=MockEmbedder(dim=get_settings().EMBEDDING_DIM),
+    )
+    set_worker_resources(resources)
+    yield resources
+    set_worker_resources(None)
