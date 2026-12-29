@@ -1,0 +1,17 @@
+from __future__ import annotations
+
+
+class ProviderError(Exception):
+    """Base exception for external model/provider errors."""
+
+
+class TransientProviderError(ProviderError):
+    """Retryable provider error (e.g. rate limit, 5xx, network timeout)."""
+
+
+class PermanentProviderError(ProviderError):
+    """Non-retryable provider error (e.g. 4xx, bad auth, invalid payload)."""
+
+
+class StartupCheckError(Exception):
+    """Raised when fail-fast startup verification fails."""

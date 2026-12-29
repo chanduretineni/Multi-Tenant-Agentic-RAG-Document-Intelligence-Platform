@@ -1,15 +1,23 @@
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import AsyncIterator, Callable
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.api.routers import debug
+from app.api.routers import debug, documents
 from app.auth.middleware import AuthContextMiddleware, RequestIdMiddleware
 from app.config import get_settings
 from app.core.errors import register_exception_handlers
+from app.db.session_async import get_async_engine, get_session
 from app.logging_config import configure_logging
+from app.providers.factory import build_embedder
+from app.providers.startup_checks import (
+    verify_embedding_dim_async,
+    verify_embedding_model_consistency_async,
+    verify_pgvector_version_async,
+)
 
 
 def create_app(
@@ -17,8 +25,37 @@ def create_app(
 ) -> FastAPI:
     settings = get_settings()
     configure_logging(settings)
-    app = FastAPI(title="Multi-Tenant Agentic RAG Platform")
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        embedder = build_embedder(settings)
+        app.state.embedder = embedder
+
+        if session_factory is not None:
+            sm = session_factory()
+            engine = sm.kw["bind"]
+        else:
+            engine = get_async_engine()
+
+        async with engine.connect() as conn:
+            await verify_pgvector_version_async(conn, settings.PGVECTOR_RECOMMENDED_VERSION)
+            await verify_embedding_dim_async(embedder, conn, settings)
+            await verify_embedding_model_consistency_async(
+                conn, embedder, strict=settings.STRICT_EMBEDDING_MODEL
+            )
+        yield
+
+    app = FastAPI(title="Multi-Tenant Agentic RAG Platform", lifespan=lifespan)
     register_exception_handlers(app)
+
+    if session_factory is not None:
+
+        async def _override_get_session() -> AsyncIterator[AsyncSession]:
+            sm = session_factory()
+            async with sm() as session:
+                yield session
+
+        app.dependency_overrides[get_session] = _override_get_session
 
     # add_middleware prepends: the last one added is outermost, so RequestId runs first.
     app.add_middleware(AuthContextMiddleware, session_factory=session_factory)
@@ -27,6 +64,8 @@ def create_app(
     @app.get("/healthz")
     def healthz() -> dict[str, str]:
         return {"status": "ok"}
+
+    app.include_router(documents.router, prefix="/api/v1")
 
     if settings.APP_ENV != "prod":
         app.include_router(debug.router)
