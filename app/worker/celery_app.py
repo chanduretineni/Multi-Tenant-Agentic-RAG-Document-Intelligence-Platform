@@ -19,7 +19,11 @@ from app.logging_config import configure_logging
 logger = structlog.get_logger(__name__)
 
 settings = get_settings()
-celery_app = Celery("rag", broker=settings.REDIS_BROKER_URL)
+celery_app = Celery(
+    "rag",
+    broker=settings.REDIS_BROKER_URL,
+    include=["app.worker.tasks", "app.worker.reconciler"],
+)
 celery_app.conf.update(
     task_default_queue="ingestion",
     task_serializer="json",
@@ -32,6 +36,12 @@ celery_app.conf.update(
     broker_connection_retry_on_startup=True,
     task_time_limit=900,
     task_soft_time_limit=840,
+    beat_schedule={
+        "reconcile-stale-jobs": {
+            "task": "reconcile_stale_jobs",
+            "schedule": float(settings.RECONCILER_INTERVAL_S),
+        }
+    },
 )
 
 

@@ -5,13 +5,12 @@ import uuid
 from typing import Any
 
 import structlog
-from sqlalchemy import func
 
 from app.config import get_settings
 from app.ingestion.errors import is_permanent
 from app.ingestion.pipeline import process_job
 from app.worker.celery_app import celery_app
-from app.worker.dlq import move_to_dlq
+from app.worker.dlq import decide_retry_or_dlq
 from app.worker.job_state import ClaimedJob, claim_job, transition
 from app.worker.resources import get_worker_resources
 
@@ -71,14 +70,10 @@ def _handle_failure(task: Any, job: ClaimedJob, exc: Exception) -> str:
         logger.warning("job_failure_cas_lost", job_id=str(job.id))
         return "skipped"
 
-    if permanent or task.request.retries >= task.max_retries:
-        with session_factory() as session:
-            move_to_dlq(session, job.id, exc)
-        return "DLQ"
-
     with session_factory() as session:
-        transition(session, job.id, ["FAILED"], "QUEUED", queued_at=func.now())
-        session.commit()
+        decision = decide_retry_or_dlq(session, job.id, job.attempts, exc, permanent=permanent)
+    if decision != "QUEUED":
+        return decision
     countdown = compute_countdown(task.request.retries)
     logger.info("job_retry_scheduled", job_id=str(job.id), countdown=countdown)
     raise task.retry(exc=exc, countdown=countdown)

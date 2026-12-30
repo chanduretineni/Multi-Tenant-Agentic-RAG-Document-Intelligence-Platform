@@ -6,7 +6,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.api.routers import debug, documents
+from app.api.routers import debug, documents, health, jobs
 from app.auth.middleware import AuthContextMiddleware, RequestIdMiddleware
 from app.config import get_settings
 from app.core.errors import register_exception_handlers
@@ -28,6 +28,7 @@ def create_app(
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        app.state.startup_checks_ok = False
         embedder = build_embedder(settings)
         app.state.embedder = embedder
 
@@ -43,7 +44,12 @@ def create_app(
             await verify_embedding_model_consistency_async(
                 conn, embedder, strict=settings.STRICT_EMBEDDING_MODEL
             )
-        yield
+        app.state.startup_checks_ok = True
+        try:
+            yield
+        finally:
+            if session_factory is None:
+                await engine.dispose()
 
     app = FastAPI(title="Multi-Tenant Agentic RAG Platform", lifespan=lifespan)
     register_exception_handlers(app)
@@ -61,11 +67,9 @@ def create_app(
     app.add_middleware(AuthContextMiddleware, session_factory=session_factory)
     app.add_middleware(RequestIdMiddleware)
 
-    @app.get("/healthz")
-    def healthz() -> dict[str, str]:
-        return {"status": "ok"}
-
+    app.include_router(health.router)
     app.include_router(documents.router, prefix="/api/v1")
+    app.include_router(jobs.router, prefix="/api/v1")
 
     if settings.APP_ENV != "prod":
         app.include_router(debug.router)

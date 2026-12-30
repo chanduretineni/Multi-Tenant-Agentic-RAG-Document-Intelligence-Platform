@@ -35,6 +35,24 @@ class DocumentOut(BaseModel):
     created_at: datetime
 
 
+class JobOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    job_id: UUID
+    document_id: UUID
+    status: str
+    attempts: int
+    last_error: str | None = None
+    created_at: datetime
+    updated_at: datetime
+    completed_at: datetime | None = None
+
+
+class ReplayResponse(BaseModel):
+    job_id: UUID
+    status: str
+
+
 class DocumentListResponse(BaseModel):
     items: list[DocumentOut]
     total: int

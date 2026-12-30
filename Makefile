@@ -1,4 +1,4 @@
-.PHONY: install lint typecheck test-unit test-int test-all up down migrate logs \
+.PHONY: install lint typecheck test-unit test-int test-all smoke up infra down migrate logs \
 	dev-api dev-worker dev-beat seed eval-t1 eval-t2 loadtest-mock loadtest-live
 
 PY ?= python
@@ -22,8 +22,14 @@ test-int:
 
 test-all: test-unit test-int
 
+smoke:
+	PY=$(PY) bash scripts/smoke_phase1.sh
+
 up:
-	docker compose up -d
+	docker compose up -d --build
+
+infra:
+	docker compose up -d postgres redis minio minio-init
 
 down:
 	docker compose down
@@ -34,7 +40,8 @@ migrate:
 logs:
 	docker compose logs -f --tail=100
 
-# Host processes against the compose infra (published ports); app containers are enabled in P1-T11.
+# Host processes against the compose infra (published ports). Run `make infra` first, not `make up`:
+# the api container publishes the same port 8000.
 dev-api:
 	uvicorn app.main:app --reload --port 8000
 
