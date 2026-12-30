@@ -168,38 +168,56 @@ def _process_event(event: str | None, data: dict[str, Any], token_streamed: bool
         pass
 
 
-def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description="Multi-Tenant Agentic RAG Chat CLI")
+def _add_common_args(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--base-url", default="http://localhost:8000", help="API base URL")
     parser.add_argument("--api-key", default=None, help="API key")
     parser.add_argument("--token", default=None, help="JWT bearer token")
 
-    subparsers = parser.add_subparsers(dest="subcommand")
 
-    # approve subcommand
-    approve_parser = subparsers.add_parser("approve", help="Approve or reject a pending ticket")
-    approve_parser.add_argument("thread_id", help="Thread UUID")
-    approve_parser.add_argument(
-        "--decision", choices=["approve", "reject"], required=True, help="Decision"
-    )
-    approve_parser.add_argument("--reason", default=None, help="Reason for rejection or note")
+def build_approve_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(description="Approve or reject a pending compliance ticket")
+    _add_common_args(parser)
+    parser.add_argument("thread_id", help="Thread UUID")
+    parser.add_argument("--decision", choices=["approve", "reject"], required=True, help="Decision")
+    parser.add_argument("--reason", default=None, help="Reason for rejection or note")
+    return parser
 
-    # default chat message positional argument
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(description="Multi-Tenant Agentic RAG Chat CLI")
+    _add_common_args(parser)
     parser.add_argument("message", nargs="?", default=None, help="Message to send to chat")
     parser.add_argument(
         "--thread", "--thread-id", dest="thread", default=None, help="Thread UUID to continue"
     )
-
     return parser
 
 
-def main() -> None:
-    parser = build_parser()
-    args = parser.parse_args()
+def main(argv: list[str] | None = None) -> None:
+    raw_argv = list(sys.argv[1:] if argv is None else argv)
+    value_flags = {"--base-url", "--api-key", "--token", "--thread", "--thread-id"}
+    first_pos_idx: int | None = None
+    i = 0
+    while i < len(raw_argv):
+        tok = raw_argv[i]
+        if tok in value_flags:
+            i += 2
+            continue
+        if tok.startswith("-"):
+            i += 1
+            continue
+        first_pos_idx = i
+        break
 
-    if args.subcommand == "approve":
+    if first_pos_idx is not None and raw_argv[first_pos_idx] == "approve":
+        approve_argv = raw_argv[:first_pos_idx] + raw_argv[first_pos_idx + 1 :]
+        args = build_approve_parser().parse_args(approve_argv)
         handle_approve(args)
-    elif args.message:
+        return
+
+    parser = build_parser()
+    args = parser.parse_args(raw_argv)
+    if args.message:
         handle_stream(args)
     else:
         parser.print_help()

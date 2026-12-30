@@ -2,7 +2,7 @@
 
 Multi-Tenant Agentic RAG & Document Intelligence Platform with hybrid search, deterministic guardrails, and fault-tolerant ingestion.
 
-Status: Phase 1 (foundation and ingestion) — auth, multi-tenant document upload, a sync Celery ingestion pipeline with retries, DLQ and a Beat reconciler, and health endpoints. Retrieval, the agent and evals arrive in later phases (see `plans/`).
+Status: Phase 2 (retrieval, agent, Redis) — on top of Phase 1 (auth, multi-tenant uploads, Celery ingestion with retries, DLQ and a Beat reconciler): SQL-ACL hybrid retrieval with reranking, a Redis retrieval cache and per-tenant rate limiting, a LangGraph agent streamed over SSE, and human-in-the-loop ticket approval. Evals and deployment arrive in Phase 3 (see `plans/`).
 
 ## Quickstart
 
@@ -18,6 +18,27 @@ docker compose ps            # migrate exits 0; api becomes healthy
 curl localhost:8000/healthz  # liveness: always 200
 curl localhost:8000/readyz   # readiness: Postgres, Redis, S3 bucket, startup checks (503 lists failing parts)
 ```
+
+`make` is optional (not installed on Windows). Equivalents: `make up` = `docker compose up -d --build`; on a Windows host run Python tools from the venv, e.g. `.venv\Scripts\python.exe scripts\seed_demo.py --mode mock`, `.venv\Scripts\pytest.exe ...`.
+
+### Phase 2: seed the demo and chat
+
+```bash
+make seed                    # = docker compose up -d && python scripts/seed_demo.py --mode mock
+```
+
+`seed_demo.py` provisions two tenants (`acme_corp`, `globex_inc`) with six users and API keys (written to `.demo_keys.json`, git-ignored), uploads the committed `data/demo/` PDFs, then walks through ingestion, ACL isolation, a cited RAG answer with TTFT, and the ticket approval flow, printing PASS/FAIL per step. Use `--mode live` with an `openai_compat` LLM, `--fast` to skip pauses, `--only <step>` for one step, and `--reset` to rotate the demo keys.
+
+```bash
+TOKEN=$(python scripts/issue_token.py --tenant acme_corp --sub alice --roles employee --ttl-minutes 30)
+python scripts/chat_cli.py --token $TOKEN "What does POL-SEC-014 require for passwords?"
+python scripts/chat_cli.py --token $TOKEN "Please open a compliance ticket: contractors have no password policy"
+# prints the thread id and an approval_required event; an approver (not the requester) resolves it:
+LEGAL=$(python scripts/issue_token.py --tenant acme_corp --sub bob --roles legal --ttl-minutes 30)
+python scripts/chat_cli.py --token $LEGAL approve <thread_id> --decision approve   # or --decision reject --reason "..."
+```
+
+`--token`/`--api-key`/`--base-url` are global options and go before the `approve` subcommand. Approving twice answers `idempotent_replay: true`; another tenant's thread answers `404`.
 
 ### Smoke test
 
@@ -65,6 +86,7 @@ make typecheck               # mypy app
 make test-unit               # pytest -m unit -q
 make test-int                # pytest -m "integration and not slow" -q  (needs `make infra`)
 make test-all                # unit, then integration
+pytest -m slow -q            # real embedder + cross-encoder end-to-end API tests (downloads models on first run)
 ```
 
 Integration tests create a throwaway database on the compose Postgres and use the compose Redis and MinIO.
