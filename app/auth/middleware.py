@@ -7,6 +7,7 @@ ContextVar propagation/reset and interferes with streaming responses.
 from __future__ import annotations
 
 import re
+import time
 import uuid
 from collections.abc import Callable
 
@@ -49,7 +50,9 @@ class RequestIdMiddleware:
             if len(supplied) == 1 and _REQUEST_ID_PATTERN.match(supplied[0])
             else uuid.uuid4().hex
         )
-        scope.setdefault("state", {})["request_id"] = request_id
+        state = scope.setdefault("state", {})
+        state["request_id"] = request_id
+        state["t0"] = time.perf_counter()
         bind_request_context(request_id=request_id)
 
         async def send_with_request_id(message: Message) -> None:
