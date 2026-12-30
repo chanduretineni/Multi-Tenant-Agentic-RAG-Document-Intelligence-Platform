@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import time
 import uuid
 from collections.abc import Callable
 from typing import TYPE_CHECKING
@@ -17,6 +18,7 @@ from app.ingestion.errors import NoExtractableText, PermanentIngestionError, Uns
 from app.ingestion.parsers.base import Parser
 from app.ingestion.parsers.markdown_parser import MarkdownParser
 from app.ingestion.parsers.pdf_parser import PdfParser
+from app.observability.timings import IngestionTimings
 from app.worker.job_state import heartbeat, transition
 
 if TYPE_CHECKING:
@@ -55,13 +57,16 @@ def process_job(
     storage: S3Storage,
     embedder: Embedder,
     job_id: uuid.UUID,
+    timings: IngestionTimings | None = None,
 ) -> bool:
     """Parse, chunk, embed and atomically replace a document's chunks.
 
     The job must already be `PROCESSING` (claimed by the task). Returns False when the final
     `PROCESSING -> COMPLETED` compare-and-set was lost (nothing is written in that case).
+    ``timings`` (optional) is filled with stage durations for the ``ingestion_job_summary`` log.
     """
     settings = get_settings()
+    timings = timings if timings is not None else IngestionTimings()
 
     # (1) fetch job + document, then release the connection
     with session_factory() as session:
@@ -92,17 +97,23 @@ def process_job(
     parser_factory = _PARSERS.get(row["content_type"])
     if parser_factory is None:
         raise UnsupportedFileType(f"unsupported content type {row['content_type']!r}")
+    t = time.perf_counter()
     parsed = parser_factory().parse(data)
+    timings.parse_ms += (time.perf_counter() - t) * 1000.0
     _beat(session_factory, job_id)
 
     # (4) chunk
+    t = time.perf_counter()
     drafts = chunk_blocks(parsed.blocks, row["title"])
+    timings.parse_ms += (time.perf_counter() - t) * 1000.0
     if not drafts:
         raise NoExtractableText("document produced no chunks")
     _beat(session_factory, job_id)
 
     # (5) embed outside any DB transaction
+    t = time.perf_counter()
     vectors = _embed(embedder, drafts, settings.EMBED_BATCH_SIZE)
+    timings.embed_ms += (time.perf_counter() - t) * 1000.0
     _beat(session_factory, job_id)
 
     # (6) one short transaction: CAS, replace chunks, update document
@@ -122,6 +133,7 @@ def process_job(
         }
         for d, vec in zip(drafts, vectors, strict=True)
     ]
+    t = time.perf_counter()
     with session_factory() as session:
         if not transition(session, job_id, ["PROCESSING"], "COMPLETED", completed_at=func.now()):
             session.rollback()
@@ -139,6 +151,8 @@ def process_job(
             )
         )
         session.commit()
+    timings.db_ms += (time.perf_counter() - t) * 1000.0
+    timings.chunks = len(rows)
     logger.info("job_completed", job_id=str(job_id), chunks=len(rows))
 
     # (7) post-commit cache invalidation; a failure leaves cache_invalidated_at NULL

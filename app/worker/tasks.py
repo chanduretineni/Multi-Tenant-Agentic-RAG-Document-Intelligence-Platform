@@ -5,10 +5,12 @@ import uuid
 from typing import Any
 
 import structlog
+from celery.exceptions import Retry  # type: ignore[import-untyped]
 
 from app.config import get_settings
 from app.ingestion.errors import is_permanent
 from app.ingestion.pipeline import process_job
+from app.observability.timings import IngestionTimings
 from app.worker.celery_app import celery_app
 from app.worker.dlq import decide_retry_or_dlq
 from app.worker.job_state import ClaimedJob, claim_job, transition
@@ -25,6 +27,15 @@ def compute_countdown(retries: int) -> float:
     return delay * random.uniform(0.8, 1.2)  # noqa: S311  # jitter, not security-sensitive
 
 
+def log_ingestion_job_summary(timings: IngestionTimings, job: ClaimedJob, status: str) -> None:
+    logger.info(
+        "ingestion_job_summary",
+        **timings.to_log_dict(
+            job_id=str(job.id), tenant_id=job.tenant_id, attempts=job.attempts, status=status
+        ),
+    )
+
+
 @celery_app.task(bind=True, name="ingest_document", max_retries=_settings.INGEST_MAX_RETRIES)  # type: ignore[untyped-decorator]
 def ingest_document(self: Any, job_id: str) -> str:
     resources = get_worker_resources()
@@ -39,11 +50,24 @@ def ingest_document(self: Any, job_id: str) -> str:
         return "skipped"
     structlog.contextvars.bind_contextvars(tenant_id=job.tenant_id)
 
+    timings = IngestionTimings()
     try:
-        completed = process_job(session_factory, resources.storage, resources.embedder, job_uuid)
+        completed = process_job(
+            session_factory, resources.storage, resources.embedder, job_uuid, timings
+        )
     except Exception as exc:
-        return _handle_failure(self, job, exc)
-    return "COMPLETED" if completed else "skipped"
+        status = "FAILED"
+        try:
+            status = _handle_failure(self, job, exc)
+            return status
+        except Retry:
+            status = "RETRY"
+            raise
+        finally:
+            log_ingestion_job_summary(timings, job, status)
+    status = "COMPLETED" if completed else "skipped"
+    log_ingestion_job_summary(timings, job, status)
+    return status
 
 
 def _handle_failure(task: Any, job: ClaimedJob, exc: Exception) -> str:

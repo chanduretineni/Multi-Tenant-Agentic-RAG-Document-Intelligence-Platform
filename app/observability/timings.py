@@ -38,6 +38,9 @@ class RequestTimings:
     completion_tokens: int = 0
     usd_cost: float = 0.0
     cache_hit: bool = False
+    intent: str | None = None
+    refused: bool | None = None
+    citation_valid: bool | None = None
 
     def elapsed_ms(self) -> float:
         return (time.perf_counter() - self.t0) * 1000.0
@@ -70,6 +73,57 @@ class RequestTimings:
             "completion_tokens": self.completion_tokens,
             "usd_cost": self.usd_cost,
             "cache_hit": self.cache_hit,
+        }
+
+    def to_log_dict(
+        self,
+        *,
+        request_id: str | None,
+        tenant_id: str | None,
+        thread_id: str | None,
+        mode: str | None,
+    ) -> dict[str, Any]:
+        """Fields of the one-per-request ``request_summary`` log line (``01 §6.5``)."""
+        return {
+            "request_id": request_id,
+            "tenant_id": tenant_id,
+            "thread_id": thread_id,
+            "intent": self.intent,
+            "mode": mode,
+            "cache_hit": self.cache_hit,
+            "retrieval_ms": self.retrieval_ms,
+            "rerank_ms": self.rerank_ms,
+            "llm_ttft_ms": self.llm_ttft_ms,
+            "ttft_ms": self.ttft_ms,
+            "total_ms": self.total_ms if self.total_ms is not None else self.elapsed_ms(),
+            "prompt_tokens": self.prompt_tokens,
+            "completion_tokens": self.completion_tokens,
+            "usd_cost": self.usd_cost,
+            "refused": bool(self.refused),
+        }
+
+
+@dataclass
+class IngestionTimings:
+    """Per-job stage durations (ms) filled by ``process_job`` for ``ingestion_job_summary``."""
+
+    parse_ms: float = 0.0
+    embed_ms: float = 0.0
+    db_ms: float = 0.0
+    chunks: int = 0
+
+    def to_log_dict(
+        self, *, job_id: str, tenant_id: str, attempts: int, status: str
+    ) -> dict[str, Any]:
+        return {
+            "job_id": job_id,
+            "tenant_id": tenant_id,
+            "attempts": attempts,
+            "parse_ms": self.parse_ms,
+            "embed_ms": self.embed_ms,
+            "db_ms": self.db_ms,
+            "chunks": self.chunks,
+            "status": status,
         }
 
 

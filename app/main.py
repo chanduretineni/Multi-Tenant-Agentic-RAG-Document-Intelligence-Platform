@@ -1,7 +1,8 @@
 from __future__ import annotations
 
+import asyncio
 from collections.abc import AsyncIterator, Callable
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 
 from fastapi import FastAPI
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -17,6 +18,7 @@ from app.config import get_settings
 from app.core.errors import register_exception_handlers
 from app.db.session_async import get_async_engine, get_async_sessionmaker, get_session
 from app.logging_config import configure_logging
+from app.observability.tracing import build_tracer, get_tracer, set_tracer
 from app.providers.factory import build_embedder, build_llm, build_reranker
 from app.providers.startup_checks import (
     verify_embedding_dim_async,
@@ -35,6 +37,8 @@ def create_app(
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         app.state.startup_checks_ok = False
+        set_tracer(build_tracer(settings))
+        app.state.tracer = get_tracer()
         embedder = build_embedder(settings)
         app.state.embedder = embedder
         reranker = build_reranker(settings)
@@ -86,6 +90,8 @@ def create_app(
             app.state.startup_checks_ok = True
             yield
         finally:
+            with suppress(Exception):
+                await asyncio.wait_for(asyncio.to_thread(get_tracer().flush), timeout=5.0)
             await cp_pool.close()
             await redis_client.aclose()
             if session_factory is None:

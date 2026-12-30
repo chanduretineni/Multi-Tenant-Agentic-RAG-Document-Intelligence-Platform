@@ -2,12 +2,16 @@ from __future__ import annotations
 
 import json
 from collections.abc import AsyncIterator
+from datetime import UTC, datetime
 from typing import Any
 
 import httpx
 import openai
 from pydantic import ValidationError
 
+from app.config import get_settings
+from app.observability.timings import compute_cost
+from app.observability.tracing import get_tracer
 from app.providers.errors import (
     InvalidLLMOutput,
     PermanentProviderError,
@@ -39,6 +43,16 @@ def classify_openai_error(e: openai.OpenAIError) -> ProviderError:
             return TransientProviderError(f"LLM provider error ({e.status_code}): {e}")
         return PermanentProviderError(f"LLM provider client error ({e.status_code}): {e}")
     return PermanentProviderError(f"Error calling LLM provider: {e}")
+
+
+def _generation_usage(usage: Usage) -> dict[str, Any]:
+    """Langfuse generation usage/cost fields; ``usd_cost`` from the configured per-MTok prices."""
+    usd_cost = compute_cost(usage, get_settings())
+    return {
+        "usage_details": {"input": usage.prompt_tokens, "output": usage.completion_tokens},
+        "cost_details": {"total": usd_cost},
+        "metadata": {"usd_cost": usd_cost, "estimated_usage": usage.estimated},
+    }
 
 
 def _prompt_estimate(messages: list[Message]) -> int:
@@ -79,15 +93,17 @@ class OpenAICompatLLM:
             "response_format": {"type": "json_object"},
             "temperature": 0,
         }
-        try:
-            response = await self._client.chat.completions.create(**kwargs)
-        except openai.OpenAIError as e:
-            raise classify_openai_error(e) from e
-        content = (response.choices[0].message.content or "") if response.choices else ""
-        if response.usage is not None:
-            usage = Usage(response.usage.prompt_tokens, response.usage.completion_tokens)
-        else:
-            usage = Usage(_prompt_estimate(messages), estimate_tokens(content), estimated=True)
+        with get_tracer().generation("chat_json", self.model_name, messages) as gen:
+            try:
+                response = await self._client.chat.completions.create(**kwargs)
+            except openai.OpenAIError as e:
+                raise classify_openai_error(e) from e
+            content = (response.choices[0].message.content or "") if response.choices else ""
+            if response.usage is not None:
+                usage = Usage(response.usage.prompt_tokens, response.usage.completion_tokens)
+            else:
+                usage = Usage(_prompt_estimate(messages), estimate_tokens(content), estimated=True)
+            gen.update(output=content, **_generation_usage(usage))
         return content, usage
 
     async def chat_json(
@@ -132,27 +148,36 @@ class OpenAICompatLLM:
     ) -> AsyncIterator[LLMDelta]:
         parts: list[str] = []
         usage: Usage | None = None
-        try:
-            kwargs: dict[str, Any] = {
-                "model": self.model_name,
-                "messages": messages,
-                "max_tokens": max_tokens,
-                "stream": True,
-                "stream_options": {"include_usage": True},
-            }
-            stream = await self._client.chat.completions.create(**kwargs)
-            async for chunk in stream:
-                if chunk.usage is not None:
-                    usage = Usage(chunk.usage.prompt_tokens, chunk.usage.completion_tokens)
-                for choice in chunk.choices:
-                    piece = choice.delta.content
-                    if piece:
-                        parts.append(piece)
-                        yield LLMDelta(text=piece)
-        except openai.OpenAIError as e:
-            raise classify_openai_error(e) from e
-        if usage is None:
-            usage = Usage(
-                _prompt_estimate(messages), estimate_tokens("".join(parts)), estimated=True
+        first_delta_at: datetime | None = None
+        with get_tracer().generation("stream_chat", self.model_name, messages) as gen:
+            try:
+                kwargs: dict[str, Any] = {
+                    "model": self.model_name,
+                    "messages": messages,
+                    "max_tokens": max_tokens,
+                    "stream": True,
+                    "stream_options": {"include_usage": True},
+                }
+                stream = await self._client.chat.completions.create(**kwargs)
+                async for chunk in stream:
+                    if chunk.usage is not None:
+                        usage = Usage(chunk.usage.prompt_tokens, chunk.usage.completion_tokens)
+                    for choice in chunk.choices:
+                        piece = choice.delta.content
+                        if piece:
+                            if first_delta_at is None:
+                                first_delta_at = datetime.now(UTC)
+                            parts.append(piece)
+                            yield LLMDelta(text=piece)
+            except openai.OpenAIError as e:
+                raise classify_openai_error(e) from e
+            if usage is None:
+                usage = Usage(
+                    _prompt_estimate(messages), estimate_tokens("".join(parts)), estimated=True
+                )
+            gen.update(
+                output="".join(parts),
+                completion_start_time=first_delta_at,
+                **_generation_usage(usage),
             )
         yield LLMDelta(usage=usage)

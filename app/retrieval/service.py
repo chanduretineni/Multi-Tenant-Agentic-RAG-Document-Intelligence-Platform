@@ -11,6 +11,7 @@ from app.config import Settings, get_settings
 from app.core.context import get_auth_context
 from app.core.hashing import normalize_query
 from app.observability.timings import get_request_timings
+from app.observability.tracing import get_tracer
 from app.providers.embeddings.base import Embedder
 from app.providers.rerank.base import Reranker
 from app.retrieval.query_text import build_or_tsquery
@@ -108,9 +109,12 @@ class RetrievalService:
                     hits=cached,
                 )
 
+        tracer = get_tracer()
         t = time.perf_counter()
-        qvec = await self._embedder.aembed_query(q)
-        embed_ms = (time.perf_counter() - t) * 1000.0
+        with tracer.span("embed_query", input={"mode": mode.value}) as sp:
+            qvec = await self._embedder.aembed_query(q)
+            embed_ms = (time.perf_counter() - t) * 1000.0
+            sp.update(output={"ms": embed_ms, "cache_hit": False})
 
         rerank = mode is RetrievalMode.hybrid_rerank
         top_n = max(settings.RERANK_CANDIDATES, top_k) if rerank else top_k
@@ -118,15 +122,19 @@ class RetrievalService:
         mode_sql = VECTOR_ONLY_SQL if mode is RetrievalMode.vector_only else HYBRID_SQL
 
         t = time.perf_counter()
-        async with self._repo_factory() as repo:
-            hits = await repo.search(mode_sql, qvec, build_or_tsquery(q), cand_k, top_n)
-        sql_ms = (time.perf_counter() - t) * 1000.0
+        with tracer.span("sql_search", input={"candidates": cand_k, "top_n": top_n}) as sp:
+            async with self._repo_factory() as repo:
+                hits = await repo.search(mode_sql, qvec, build_or_tsquery(q), cand_k, top_n)
+            sql_ms = (time.perf_counter() - t) * 1000.0
+            sp.update(output={"ms": sql_ms, "cache_hit": False, "n_hits": len(hits)})
 
         rerank_ms = 0.0
         if rerank and hits:
             t = time.perf_counter()
-            scores = await self._reranker.arerank(q, [h.content for h in hits])
-            rerank_ms = (time.perf_counter() - t) * 1000.0
+            with tracer.span("rerank", input={"n_candidates": len(hits)}) as sp:
+                scores = await self._reranker.arerank(q, [h.content for h in hits])
+                rerank_ms = (time.perf_counter() - t) * 1000.0
+                sp.update(output={"ms": rerank_ms, "cache_hit": False})
             ranked = sorted(zip(scores, hits, strict=True), key=lambda p: p[0], reverse=True)
             hits = [h.model_copy(update={"score": float(s)}) for s, h in ranked]
         hits = hits[:top_k]

@@ -150,6 +150,9 @@ async def run_graph_sse(
                 ),
                 "metrics": timings.metrics(),
             }
+            timings.intent = final_data["intent"]
+            timings.refused = bool(final_data["refused"])
+            timings.citation_valid = final_data["refusal_reason"] != "citation_validation_failed"
             seq += 1
             yield sse_format("final", final_data, seq)
 

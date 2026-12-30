@@ -24,7 +24,7 @@ from app.core.context import AuthContext, get_auth_context
 from app.core.errors import AppError, Conflict, Forbidden, NotFound
 from app.db.models import ChatThread, ComplianceTicket
 from app.db.session_async import get_async_sessionmaker, get_session
-from app.observability.timings import request_timings, start_request_timings
+from app.observability.request_scope import observed_request
 
 logger = structlog.get_logger(__name__)
 
@@ -126,8 +126,15 @@ async def chat_stream(
                 await sess.commit()
 
     async def event_generator() -> AsyncIterator[str]:
-        timings, token = start_request_timings(t0=t0)
-        try:
+        with observed_request(
+            name="chat.stream",
+            request_id=request_id,
+            tenant_id=ctx.tenant_id,
+            user_id=ctx.sub,
+            thread_id=str(thread_id),
+            mode=get_settings().AGENT_RETRIEVAL_MODE,
+            t0=t0,
+        ) as timings:
             async for chunk in run_graph_sse(
                 request=request,
                 graph=graph,
@@ -139,8 +146,6 @@ async def chat_stream(
                 on_interrupt=on_interrupt,
             ):
                 yield chunk
-        finally:
-            request_timings.reset(token)
 
     return StreamingResponse(
         event_generator(),
@@ -250,6 +255,22 @@ async def approve_thread(
     request: Request,
     _ctx: AuthContext = Depends(require_auth),  # noqa: B008
     session: AsyncSession = Depends(get_session),  # noqa: B008
+) -> ApproveResponse:
+    ctx = get_auth_context()
+    with observed_request(
+        name="chat.approve",
+        request_id=getattr(request.state, "request_id", None),
+        tenant_id=ctx.tenant_id,
+        user_id=ctx.sub,
+        thread_id=str(thread_id),
+        mode=get_settings().AGENT_RETRIEVAL_MODE,
+        t0=getattr(request.state, "t0", None),
+    ):
+        return await _approve(thread_id, body, request, session)
+
+
+async def _approve(
+    thread_id: uuid.UUID, body: ApproveRequest, request: Request, session: AsyncSession
 ) -> ApproveResponse:
     ctx = get_auth_context()
     settings = get_settings()

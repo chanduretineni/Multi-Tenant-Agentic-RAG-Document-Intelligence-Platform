@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import time
 from collections.abc import Awaitable, Callable
-from contextlib import contextmanager
 from typing import Any
 
 from langgraph.config import get_stream_writer
@@ -14,6 +13,7 @@ from app.config import Settings
 from app.core.context import get_auth_context
 from app.core.errors import Forbidden
 from app.observability.timings import get_request_timings
+from app.observability.tracing import get_tracer
 from app.providers.llm.base import Usage
 
 NodeFn = Callable[[AgentState], Awaitable[dict[str, Any]]]
@@ -36,12 +36,6 @@ def record_usage(usage: Usage, settings: Settings) -> None:
         timings.add_usage(usage, settings)
 
 
-@contextmanager
-def node_span(name: str) -> Any:
-    """Hook for P3-T01 (Langfuse spans). Currently a no-op."""
-    yield
-
-
 def traced_node(name: str) -> Callable[[NodeFn], NodeFn]:
     def decorator(fn: NodeFn) -> NodeFn:
         async def wrapper(state: AgentState) -> dict[str, Any]:
@@ -49,11 +43,12 @@ def traced_node(name: str) -> Callable[[NodeFn], NodeFn]:
                 raise Forbidden("Thread does not belong to the caller's tenant")
             emit("node_start", node=name)
             started = time.perf_counter()
-            with node_span(name):
+            with get_tracer().span(name, input={"question": state.get("question")}) as span:
                 update = await fn(state)
-            summary = {k: update[k] for k in _SUMMARY_KEYS if k in update}
-            if "retrieved" in update:
-                summary["n_hits"] = len(update["retrieved"])
+                summary = {k: update[k] for k in _SUMMARY_KEYS if k in update}
+                if "retrieved" in update:
+                    summary["n_hits"] = len(update["retrieved"])
+                span.update(output=summary)
             emit(
                 "node_end",
                 node=name,
