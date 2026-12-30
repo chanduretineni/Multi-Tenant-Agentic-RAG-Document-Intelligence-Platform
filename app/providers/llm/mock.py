@@ -61,6 +61,8 @@ class MockLLM:
         elif "sub_queries" in fields or "queries" in fields:  # decomposition
             key = "sub_queries" if "sub_queries" in fields else "queries"
             payload = {key: [question]}
+        elif fields == {"answer"}:  # RepairedAnswer: answer from the first allowed label
+            payload = {"answer": self.build_answer(messages)}
         else:
             raise InvalidLLMOutput(f"MockLLM has no rule for schema {schema.__name__}")
         result = schema.model_validate(payload)

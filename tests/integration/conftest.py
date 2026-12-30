@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+import asyncio
+import sys
 import uuid
-from collections.abc import AsyncIterator, Iterator
+from collections.abc import AsyncIterator, Iterator, Mapping
 
 import pytest
 from alembic import command
@@ -16,6 +18,15 @@ from app.db.session_sync import build_sync_engine
 from app.providers.embeddings.mock import MockEmbedder
 from app.storage.s3 import get_s3_storage
 from app.worker.resources import WorkerResources, set_worker_resources
+
+
+def pytest_asyncio_loop_factories(
+    config: pytest.Config, item: pytest.Item
+) -> Mapping[str, type[asyncio.AbstractEventLoop]] | None:
+    """psycopg async (LangGraph checkpointer) cannot run on Windows' ProactorEventLoop."""
+    if sys.platform == "win32" and item.path.name == "test_agent_graph.py":
+        return {"selector": asyncio.SelectorEventLoop}
+    return None
 
 
 def _alembic_config(url: str) -> Config:

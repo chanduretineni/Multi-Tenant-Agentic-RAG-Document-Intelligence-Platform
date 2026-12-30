@@ -33,6 +33,18 @@ class TicketDraft(BaseModel):
     related_doc_slugs: list[str] = Field(default_factory=list, max_length=5)
 
 
+class SubQueries(BaseModel):
+    """LLM query decomposition (untrusted; capped by ``MAX_SUBQUERIES`` in the tool)."""
+
+    sub_queries: list[str]
+
+
+class RepairedAnswer(BaseModel):
+    """LLM re-statement of an answer restricted to the allowed ``[slug:page]`` citations."""
+
+    answer: str
+
+
 class Citation(BaseModel):
     doc: str
     page: int

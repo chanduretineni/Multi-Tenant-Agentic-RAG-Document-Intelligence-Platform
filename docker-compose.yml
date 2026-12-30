@@ -71,7 +71,7 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-    command: alembic upgrade head
+    command: sh -c "alembic upgrade head && python scripts/init_checkpointer.py"
     restart: "no"
 
   api:
