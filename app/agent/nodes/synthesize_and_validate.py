@@ -95,11 +95,12 @@ def make_synthesize_and_validate(deps: AgentDeps) -> NodeFn:
     async def _document_qa(state: AgentState) -> dict[str, Any]:
         retrieved = state.get("retrieved", [])
         top = state.get("top_score")
-        if (
-            len(retrieved) < settings.REFUSAL_MIN_CHUNKS
-            or top is None
-            or top < settings.REFUSAL_MIN_RERANK_SCORE
-        ):
+        # The score threshold is calibrated for cross-encoder logits; other modes score on a
+        # different scale (cosine <= 1, RRF <= 0.04) that would always fall below it.
+        score_gate = settings.AGENT_RETRIEVAL_MODE == "hybrid_rerank" and (
+            top is None or top < settings.REFUSAL_MIN_RERANK_SCORE
+        )
+        if len(retrieved) < settings.REFUSAL_MIN_CHUNKS or score_gate:
             return {"answer": refusal("insufficient_evidence"), "answer_changed": False}
 
         streamed, emitted = await _generate(state)

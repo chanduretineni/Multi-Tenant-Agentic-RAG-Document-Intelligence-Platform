@@ -94,7 +94,7 @@ Rules: one task at a time; run its checks; update `Status`; add notes to "Handof
   6. Tests: `tests/unit/test_judge_parsing.py` (valid JSON, malformed JSON retry, empty claims), `tests/unit/test_report_writer.py` (schema validity, deterministic ordering), `tests/unit/test_compare_reports.py`, `tests/integration/test_tier2_smoke.py` (`--llm mock --limit 8` produces valid JSON + MD and exits 0).
 - **Relevant context:** `01 §6.5` metrics, P3-T02/T03.
 - **Verify:** `python -m evals.runner tier2 --llm mock --limit 10 --label smoke`; then live: `LLM_PROVIDER=openai_compat LLM_API_KEY=... python -m evals.runner tier2 --modes vector_only,hybrid_rerank --llm live --label before-after`; `ls evals/reports/`; `python -m evals.compare evals/reports/baseline.json evals/reports/<new>.json`.
-- **Status:** `[ ] pending`
+- **Status:** `[x] done`
 
 ## P3-T05 — GitHub Actions CI (Tier 1) and nightly workflow (Tier 2)
 

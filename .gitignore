@@ -14,6 +14,7 @@ evals/reports/*
 !evals/reports/.gitkeep
 !evals/reports/baseline.json
 !evals/reports/baseline.md
+evals/.cache/
 loadtests/results/
 
 .vscode/

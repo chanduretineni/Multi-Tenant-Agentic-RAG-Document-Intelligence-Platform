@@ -31,6 +31,7 @@ def pytest_asyncio_loop_factories(
         "test_seed_demo.py",
         "test_e2e_api.py",
         "test_tracing_failure_isolated.py",
+        "test_tier2_smoke.py",
     ):
         return {"selector": asyncio.SelectorEventLoop}
     return {"default": asyncio.new_event_loop}
