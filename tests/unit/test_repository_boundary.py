@@ -59,3 +59,14 @@ def test_chunk_repository_search_has_no_tenant_or_roles_parameter() -> None:
         assert "role" not in name.lower()
     init_params = inspect.signature(ChunkRepository.__init__).parameters
     assert not [n for n in init_params if "tenant" in n.lower() or "role" in n.lower()]
+
+
+def test_agent_tools_take_no_tenant_or_roles_parameter() -> None:
+    from app.agent.tools.metadata_tool import tenant_stats
+    from app.agent.tools.rag_tool import hybrid_rag_retrieval
+    from app.agent.tools.ticket_tool import finalize_ticket, propose_ticket
+
+    for fn in (tenant_stats, hybrid_rag_retrieval, propose_ticket, finalize_ticket):
+        for name in inspect.signature(fn).parameters:
+            assert "tenant" not in name.lower()
+            assert "role" not in name.lower()

@@ -39,6 +39,11 @@ class NotFound(AppError):
         super().__init__(code="not_found", http_status=404, message=message)
 
 
+class ValidationFailed(AppError):
+    def __init__(self, message: str = "Validation failed") -> None:
+        super().__init__(code="validation_error", http_status=422, message=message)
+
+
 class Conflict(AppError):
     def __init__(self, message: str = "Conflict") -> None:
         super().__init__(code="conflict", http_status=409, message=message)
