@@ -1,7 +1,8 @@
 """Compare two Tier-2 reports and fail on regressions.
 
-Run: ``python -m evals.compare baseline.json new.json --tolerance 0.03``
-Exit codes: 0 no regression, 1 regression beyond tolerance, 2 unusable input.
+Run: ``python -m evals.compare baseline.json new.json --tolerance 0.03 [--strict-modes]``
+Exit codes: 0 no regression, 1 regression beyond tolerance (or, with ``--strict-modes``, a
+baseline mode missing from the new report), 2 unusable input.
 """
 
 from __future__ import annotations
@@ -72,13 +73,25 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("baseline", type=Path)
     parser.add_argument("new", type=Path)
     parser.add_argument("--tolerance", type=float, default=0.03)
+    parser.add_argument(
+        "--strict-modes",
+        action="store_true",
+        help="exit 1 if a mode present in the baseline is missing from the new report",
+    )
     args = parser.parse_args(argv)
 
-    table, regressions, warnings = compare_reports(
-        _load(args.baseline), _load(args.new), args.tolerance
-    )
+    baseline, new = _load(args.baseline), _load(args.new)
+    table, regressions, warnings = compare_reports(baseline, new, args.tolerance)
     for warning in warnings:
         print(f"WARNING: {warning}", file=sys.stderr)
+    if args.strict_modes:
+        missing = sorted(set(baseline.get("modes", {})) - set(new.get("modes", {})))
+        if missing:
+            print(
+                f"ERROR: baseline mode(s) missing from the new report: {', '.join(missing)}",
+                file=sys.stderr,
+            )
+            return 1
     if not table:
         print("ERROR: no modes in common between the two reports", file=sys.stderr)
         return 2

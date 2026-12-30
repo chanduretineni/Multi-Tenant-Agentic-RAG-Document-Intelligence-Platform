@@ -91,6 +91,16 @@ pytest -m slow -q            # real embedder + cross-encoder end-to-end API test
 
 Integration tests create a throwaway database on the compose Postgres and use the compose Redis and MinIO.
 
+## CI
+
+GitHub Actions (`.github/workflows/ci.yml`) runs on every pull request and on pushes to `main`. Mark these three jobs as **required status checks** in branch protection:
+
+- `lint-typecheck` — ruff, mypy, golden-dataset validation, corpus check, actionlint
+- `tests` — unit, integration (`not slow`) and Tier-1 eval gate against real Postgres/Redis/MinIO with CPU-only torch
+- `docker-build` — image build (no push) and a check that the image has no CUDA torch
+
+`.github/workflows/nightly-evals.yml` runs the live Tier-2 benchmark daily (or via `workflow_dispatch` with optional `limit` and `modes`), uploads `evals/reports/*`, and fails on regressions or missing modes versus `evals/reports/baseline.json` when that file exists. It needs the repository secrets `LLM_API_KEY`, `LLM_BASE_URL`, `LLM_MODEL` and `JUDGE_MODEL`.
+
 ## Operations
 
 - **Reliability:** uploads commit the document and a `PENDING` job in one transaction, then enqueue. The Beat reconciler re-enqueues stale `PENDING`/`QUEUED`/`FAILED` jobs, fails jobs whose worker stopped heartbeating, and retries missed cache invalidations. Exhausted or permanent failures land in `dead_letter_jobs` and can be replayed with `POST /api/v1/jobs/{id}/replay`.

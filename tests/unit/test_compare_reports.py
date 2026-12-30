@@ -47,6 +47,17 @@ def test_missing_mode_is_skipped_with_warning(
     assert "mode 'vector_only' is missing from the new report" in capsys.readouterr().err
 
 
+def test_strict_modes_fails_on_missing_baseline_mode(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    base = _write(tmp_path / "base.json", {"hybrid_rerank": _overall(), "vector_only": _overall()})
+    new = _write(tmp_path / "new.json", {"hybrid_rerank": _overall()})
+    assert main([str(base), str(new), "--strict-modes"]) == 1
+    assert "vector_only" in capsys.readouterr().err
+    # A mode only present in the new report is not an error.
+    assert main([str(new), str(base), "--strict-modes"]) == 0
+
+
 def test_no_common_modes_is_an_error(tmp_path: Path) -> None:
     base = _write(tmp_path / "base.json", {"vector_only": _overall()})
     new = _write(tmp_path / "new.json", {"hybrid_rerank": _overall()})
