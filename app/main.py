@@ -44,6 +44,7 @@ def create_app(
         redis_client = get_async_redis(settings)
         retrieval_cache = RetrievalCache(redis_client, settings)
         app.state.retrieval_cache = retrieval_cache
+        app.state.redis = redis_client
         app.state.rate_limiter = TokenBucketLimiter(redis_client, settings)
 
         if session_factory is not None:

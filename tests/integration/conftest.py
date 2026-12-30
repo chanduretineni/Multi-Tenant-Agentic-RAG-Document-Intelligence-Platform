@@ -24,7 +24,11 @@ def pytest_asyncio_loop_factories(
     config: pytest.Config, item: pytest.Item
 ) -> Mapping[str, type[asyncio.AbstractEventLoop]] | None:
     """psycopg async (LangGraph checkpointer) cannot run on Windows' ProactorEventLoop."""
-    if sys.platform == "win32" and item.path.name in ("test_agent_graph.py", "test_sse_stream.py"):
+    if sys.platform == "win32" and item.path.name in (
+        "test_agent_graph.py",
+        "test_sse_stream.py",
+        "test_approve_flow.py",
+    ):
         return {"selector": asyncio.SelectorEventLoop}
     return None
 
