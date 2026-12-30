@@ -1,0 +1,17 @@
+.venv
+.git
+.gitignore
+.env
+.env.*
+__pycache__
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache
+.mypy_cache
+.ruff_cache
+.coverage
+htmlcov
+.hf_cache
+evals/reports/*
+!evals/reports/.gitkeep

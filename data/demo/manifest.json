@@ -1,0 +1,479 @@
+{
+  "documents": [
+    {
+      "tenant_id": "acme_corp",
+      "slug": "acme-information-security-policy",
+      "title": "Acme Corp Information Security Policy",
+      "filename": "acme-information-security-policy.pdf",
+      "path": "data/demo/acme_corp/acme-information-security-policy.pdf",
+      "allowed_roles": [
+        "employee",
+        "hr_admin",
+        "legal"
+      ],
+      "page_count": 6,
+      "sha256": "9b894bc1c91990d92f7ff5e3c3053ee34814d66e886634a139ffdbcbba51619d"
+    },
+    {
+      "tenant_id": "acme_corp",
+      "slug": "acme-employee-handbook",
+      "title": "Acme Corp Employee Handbook",
+      "filename": "acme-employee-handbook.pdf",
+      "path": "data/demo/acme_corp/acme-employee-handbook.pdf",
+      "allowed_roles": [
+        "employee",
+        "hr_admin",
+        "legal"
+      ],
+      "page_count": 8,
+      "sha256": "c195d04cbe428d8a139494780baa2b2656b24fe7ec7437571bc679cbd43e4027"
+    },
+    {
+      "tenant_id": "acme_corp",
+      "slug": "acme-compensation-and-disciplinary-policy",
+      "title": "Acme Corp Compensation and Disciplinary Policy",
+      "filename": "acme-compensation-and-disciplinary-policy.pdf",
+      "path": "data/demo/acme_corp/acme-compensation-and-disciplinary-policy.pdf",
+      "allowed_roles": [
+        "hr_admin"
+      ],
+      "page_count": 5,
+      "sha256": "0410558726fc700a1a6dab71dcf34b5609ed28757c7e67237c56a9890bdd9394"
+    },
+    {
+      "tenant_id": "acme_corp",
+      "slug": "acme-vendor-msa-northwind",
+      "title": "Acme Corp Master Services Agreement with Northwind",
+      "filename": "acme-vendor-msa-northwind.pdf",
+      "path": "data/demo/acme_corp/acme-vendor-msa-northwind.pdf",
+      "allowed_roles": [
+        "legal"
+      ],
+      "page_count": 7,
+      "sha256": "1c99cc36abf72488811994ca0ee1220d3d4750166a9fcd6726452083b1140edb"
+    },
+    {
+      "tenant_id": "acme_corp",
+      "slug": "acme-data-retention-and-privacy-policy",
+      "title": "Acme Corp Data Retention and Privacy Policy",
+      "filename": "acme-data-retention-and-privacy-policy.pdf",
+      "path": "data/demo/acme_corp/acme-data-retention-and-privacy-policy.pdf",
+      "allowed_roles": [
+        "employee",
+        "legal"
+      ],
+      "page_count": 4,
+      "sha256": "567bb017b2fa90bbc11fa3a749c2b71f90694ce6af0849ca183c4544bc23b045"
+    },
+    {
+      "tenant_id": "globex_inc",
+      "slug": "globex-information-security-policy",
+      "title": "Globex Inc Information Security Policy",
+      "filename": "globex-information-security-policy.pdf",
+      "path": "data/demo/globex_inc/globex-information-security-policy.pdf",
+      "allowed_roles": [
+        "employee",
+        "hr_admin",
+        "legal"
+      ],
+      "page_count": 6,
+      "sha256": "feb34ced264e8e5f24e22fff6dedbec24fa690df80fc97fd221776ad53ac1cde"
+    },
+    {
+      "tenant_id": "globex_inc",
+      "slug": "globex-employee-handbook",
+      "title": "Globex Inc Employee Handbook",
+      "filename": "globex-employee-handbook.pdf",
+      "path": "data/demo/globex_inc/globex-employee-handbook.pdf",
+      "allowed_roles": [
+        "employee",
+        "hr_admin",
+        "legal"
+      ],
+      "page_count": 7,
+      "sha256": "5a5fc565098ab699a823d81362ecc65a32d1bf2ea231d146357bfa59ded1951d"
+    },
+    {
+      "tenant_id": "globex_inc",
+      "slug": "globex-compensation-and-disciplinary-policy",
+      "title": "Globex Inc Compensation and Disciplinary Policy",
+      "filename": "globex-compensation-and-disciplinary-policy.pdf",
+      "path": "data/demo/globex_inc/globex-compensation-and-disciplinary-policy.pdf",
+      "allowed_roles": [
+        "hr_admin"
+      ],
+      "page_count": 5,
+      "sha256": "28550da17a586b8fd28a7bac9fe2826a3a6f694ed23b3c63f5fa20d65aa08c21"
+    },
+    {
+      "tenant_id": "globex_inc",
+      "slug": "globex-supplier-agreement-initech",
+      "title": "Globex Inc Supplier Agreement with Initech",
+      "filename": "globex-supplier-agreement-initech.pdf",
+      "path": "data/demo/globex_inc/globex-supplier-agreement-initech.pdf",
+      "allowed_roles": [
+        "legal"
+      ],
+      "page_count": 8,
+      "sha256": "130fa2eb4d52f1676e22896a59c37d28cbb0552393094e233651a3f588cfb5f4"
+    },
+    {
+      "tenant_id": "globex_inc",
+      "slug": "globex-data-retention-and-privacy-policy",
+      "title": "Globex Inc Data Retention and Privacy Policy",
+      "filename": "globex-data-retention-and-privacy-policy.pdf",
+      "path": "data/demo/globex_inc/globex-data-retention-and-privacy-policy.pdf",
+      "allowed_roles": [
+        "hr_admin",
+        "legal"
+      ],
+      "page_count": 4,
+      "sha256": "9b2c31cdad42eb35e485f82b9a5663fd4788305ae646ff6c720b182c00358d5a"
+    }
+  ],
+  "facts": [
+    {
+      "fact_id": "acme_corp.sec-014-rotation",
+      "tenant_id": "acme_corp",
+      "slug": "acme-information-security-policy",
+      "page": 2,
+      "anchor": "POL-SEC-014: User passwords must be rotated every 90 days"
+    },
+    {
+      "fact_id": "acme_corp.sec-014-min-length",
+      "tenant_id": "acme_corp",
+      "slug": "acme-information-security-policy",
+      "page": 2,
+      "anchor": "POL-SEC-014 minimum length: passwords must be at least 14"
+    },
+    {
+      "fact_id": "acme_corp.sec-019-rotation",
+      "tenant_id": "acme_corp",
+      "slug": "acme-information-security-policy",
+      "page": 3,
+      "anchor": "POL-SEC-019: Service account secrets must be rotated every 180 days"
+    },
+    {
+      "fact_id": "acme_corp.sec-021-mfa",
+      "tenant_id": "acme_corp",
+      "slug": "acme-information-security-policy",
+      "page": 4,
+      "anchor": "POL-SEC-021: Multi-factor authentication is required for all remote access"
+    },
+    {
+      "fact_id": "acme_corp.sec-022-encryption",
+      "tenant_id": "acme_corp",
+      "slug": "acme-information-security-policy",
+      "page": 4,
+      "anchor": "POL-SEC-022: All laptops must use full-disk encryption with AES-256"
+    },
+    {
+      "fact_id": "acme_corp.sec-025-reporting",
+      "tenant_id": "acme_corp",
+      "slug": "acme-information-security-policy",
+      "page": 5,
+      "anchor": "POL-SEC-025: Employees must report suspected security incidents within 24 hours"
+    },
+    {
+      "fact_id": "acme_corp.sec-026-breach-notice",
+      "tenant_id": "acme_corp",
+      "slug": "acme-information-security-policy",
+      "page": 5,
+      "anchor": "POL-SEC-026: Affected customers must be notified within 72 hours"
+    },
+    {
+      "fact_id": "acme_corp.hr-001-pto-accrual",
+      "tenant_id": "acme_corp",
+      "slug": "acme-employee-handbook",
+      "page": 2,
+      "anchor": "POL-HR-001: Full-time employees accrue PTO at 1.67 days per month"
+    },
+    {
+      "fact_id": "acme_corp.hr-005-remote",
+      "tenant_id": "acme_corp",
+      "slug": "acme-employee-handbook",
+      "page": 3,
+      "anchor": "POL-HR-005: Eligible employees may work remotely up to 3 days per week"
+    },
+    {
+      "fact_id": "acme_corp.hr-007-receipts",
+      "tenant_id": "acme_corp",
+      "slug": "acme-employee-handbook",
+      "page": 4,
+      "anchor": "POL-HR-007: Expense receipts are required for any expense above $75"
+    },
+    {
+      "fact_id": "acme_corp.hr-008-travel",
+      "tenant_id": "acme_corp",
+      "slug": "acme-employee-handbook",
+      "page": 4,
+      "anchor": "POL-HR-008: Travel requires manager pre-approval for any trip costing above $1,500"
+    },
+    {
+      "fact_id": "acme_corp.hr-010-fsa",
+      "tenant_id": "acme_corp",
+      "slug": "acme-employee-handbook",
+      "page": 5,
+      "anchor": "POL-HR-010: FSA contributions are limited to $3,200 per plan year"
+    },
+    {
+      "fact_id": "acme_corp.hr-011-eap",
+      "tenant_id": "acme_corp",
+      "slug": "acme-employee-handbook",
+      "page": 5,
+      "anchor": "POL-HR-011: The EAP provides up to 8 confidential counselling sessions"
+    },
+    {
+      "fact_id": "acme_corp.hr-031-band-e3",
+      "tenant_id": "acme_corp",
+      "slug": "acme-compensation-and-disciplinary-policy",
+      "page": 2,
+      "anchor": "POL-HR-031: Band E3 salary range is $95,000 to $120,000"
+    },
+    {
+      "fact_id": "acme_corp.hr-031-band-e4",
+      "tenant_id": "acme_corp",
+      "slug": "acme-compensation-and-disciplinary-policy",
+      "page": 2,
+      "anchor": "POL-HR-031 band E4 salary range is $120,001 to $150,000"
+    },
+    {
+      "fact_id": "acme_corp.hr-034-merit-cap",
+      "tenant_id": "acme_corp",
+      "slug": "acme-compensation-and-disciplinary-policy",
+      "page": 3,
+      "anchor": "POL-HR-034: Merit increases are capped at 6% of base salary"
+    },
+    {
+      "fact_id": "acme_corp.hr-032-steps",
+      "tenant_id": "acme_corp",
+      "slug": "acme-compensation-and-disciplinary-policy",
+      "page": 4,
+      "anchor": "POL-HR-032: Disciplinary action proceeds in four steps: verbal warning"
+    },
+    {
+      "fact_id": "acme_corp.hr-032-pip",
+      "tenant_id": "acme_corp",
+      "slug": "acme-compensation-and-disciplinary-policy",
+      "page": 4,
+      "anchor": "A final written warning includes a performance improvement plan of 30"
+    },
+    {
+      "fact_id": "acme_corp.msa-id",
+      "tenant_id": "acme_corp",
+      "slug": "acme-vendor-msa-northwind",
+      "page": 1,
+      "anchor": "MSA-2024-0117 is made between Acme Corp (Customer)"
+    },
+    {
+      "fact_id": "acme_corp.msa-sla",
+      "tenant_id": "acme_corp",
+      "slug": "acme-vendor-msa-northwind",
+      "page": 2,
+      "anchor": "§5.1: Supplier shall provide 99.9% monthly availability"
+    },
+    {
+      "fact_id": "acme_corp.msa-breach-notice",
+      "tenant_id": "acme_corp",
+      "slug": "acme-vendor-msa-northwind",
+      "page": 4,
+      "anchor": "§8.2: Supplier must notify Customer of a personal data breach within 72 hours"
+    },
+    {
+      "fact_id": "acme_corp.msa-liability-cap",
+      "tenant_id": "acme_corp",
+      "slug": "acme-vendor-msa-northwind",
+      "page": 5,
+      "anchor": "§9.2: Supplier's total liability under this agreement is capped at the fees paid"
+    },
+    {
+      "fact_id": "acme_corp.msa-liability-cap-amount",
+      "tenant_id": "acme_corp",
+      "slug": "acme-vendor-msa-northwind",
+      "page": 5,
+      "anchor": "not exceeding $2,500,000"
+    },
+    {
+      "fact_id": "acme_corp.msa-termination-notice",
+      "tenant_id": "acme_corp",
+      "slug": "acme-vendor-msa-northwind",
+      "page": 6,
+      "anchor": "§11.4: Customer may terminate for convenience on 60 days written notice"
+    },
+    {
+      "fact_id": "acme_corp.prv-003-financial",
+      "tenant_id": "acme_corp",
+      "slug": "acme-data-retention-and-privacy-policy",
+      "page": 2,
+      "anchor": "POL-PRV-003: Financial records must be retained for 7 years"
+    },
+    {
+      "fact_id": "acme_corp.prv-004-logs",
+      "tenant_id": "acme_corp",
+      "slug": "acme-data-retention-and-privacy-policy",
+      "page": 3,
+      "anchor": "POL-PRV-004: Application logs must be retained for 13 months"
+    },
+    {
+      "fact_id": "acme_corp.prv-009-erasure",
+      "tenant_id": "acme_corp",
+      "slug": "acme-data-retention-and-privacy-policy",
+      "page": 4,
+      "anchor": "POL-PRV-009: Erasure requests under GDPR Art. 17 must be completed within 30 days"
+    },
+    {
+      "fact_id": "globex_inc.sec-014-rotation",
+      "tenant_id": "globex_inc",
+      "slug": "globex-information-security-policy",
+      "page": 2,
+      "anchor": "POL-SEC-014: User passwords must be rotated every 60 days"
+    },
+    {
+      "fact_id": "globex_inc.sec-014-min-length",
+      "tenant_id": "globex_inc",
+      "slug": "globex-information-security-policy",
+      "page": 2,
+      "anchor": "POL-SEC-014 minimum length: passwords must be at least 12"
+    },
+    {
+      "fact_id": "globex_inc.sec-019-rotation",
+      "tenant_id": "globex_inc",
+      "slug": "globex-information-security-policy",
+      "page": 3,
+      "anchor": "POL-SEC-019: Service account secrets must be rotated every 365 days"
+    },
+    {
+      "fact_id": "globex_inc.sec-021-mfa",
+      "tenant_id": "globex_inc",
+      "slug": "globex-information-security-policy",
+      "page": 4,
+      "anchor": "POL-SEC-021: Remote access requires a hardware security key"
+    },
+    {
+      "fact_id": "globex_inc.sec-026-breach-notice",
+      "tenant_id": "globex_inc",
+      "slug": "globex-information-security-policy",
+      "page": 5,
+      "anchor": "POL-SEC-026: Affected customers must be notified within 48 hours"
+    },
+    {
+      "fact_id": "globex_inc.sec-030-mdm",
+      "tenant_id": "globex_inc",
+      "slug": "globex-information-security-policy",
+      "page": 6,
+      "anchor": "POL-SEC-030: Personal phones that access Globex email must be enrolled"
+    },
+    {
+      "fact_id": "globex_inc.hr-001-pto-accrual",
+      "tenant_id": "globex_inc",
+      "slug": "globex-employee-handbook",
+      "page": 2,
+      "anchor": "POL-HR-001: Full-time employees accrue PTO at 2.08 days per month"
+    },
+    {
+      "fact_id": "globex_inc.hr-007-receipts",
+      "tenant_id": "globex_inc",
+      "slug": "globex-employee-handbook",
+      "page": 4,
+      "anchor": "POL-HR-007: Expense receipts are required for any expense above $50"
+    },
+    {
+      "fact_id": "globex_inc.hr-008-travel",
+      "tenant_id": "globex_inc",
+      "slug": "globex-employee-handbook",
+      "page": 4,
+      "anchor": "POL-HR-008: Travel requires manager pre-approval for any trip costing above $2,500"
+    },
+    {
+      "fact_id": "globex_inc.hr-010-hsa",
+      "tenant_id": "globex_inc",
+      "slug": "globex-employee-handbook",
+      "page": 5,
+      "anchor": "POL-HR-010: HSA employer contributions are $1,000 per year"
+    },
+    {
+      "fact_id": "globex_inc.hr-031-band-g3",
+      "tenant_id": "globex_inc",
+      "slug": "globex-compensation-and-disciplinary-policy",
+      "page": 2,
+      "anchor": "POL-HR-031: Band G3 salary range is $85,000 to $105,000"
+    },
+    {
+      "fact_id": "globex_inc.hr-031-band-g4",
+      "tenant_id": "globex_inc",
+      "slug": "globex-compensation-and-disciplinary-policy",
+      "page": 2,
+      "anchor": "POL-HR-031 band G4 salary range is $105,001 to $135,000"
+    },
+    {
+      "fact_id": "globex_inc.hr-034-merit-cap",
+      "tenant_id": "globex_inc",
+      "slug": "globex-compensation-and-disciplinary-policy",
+      "page": 3,
+      "anchor": "POL-HR-034: Merit increases are capped at 4% of base salary"
+    },
+    {
+      "fact_id": "globex_inc.hr-032-steps",
+      "tenant_id": "globex_inc",
+      "slug": "globex-compensation-and-disciplinary-policy",
+      "page": 4,
+      "anchor": "POL-HR-032: Disciplinary action proceeds in three steps: written warning"
+    },
+    {
+      "fact_id": "globex_inc.sup-id",
+      "tenant_id": "globex_inc",
+      "slug": "globex-supplier-agreement-initech",
+      "page": 1,
+      "anchor": "SUP-2023-0442 is made between Globex Inc (Buyer)"
+    },
+    {
+      "fact_id": "globex_inc.sup-sla",
+      "tenant_id": "globex_inc",
+      "slug": "globex-supplier-agreement-initech",
+      "page": 2,
+      "anchor": "§4.1: Supplier shall provide 99.95% monthly availability"
+    },
+    {
+      "fact_id": "globex_inc.sup-breach-notice",
+      "tenant_id": "globex_inc",
+      "slug": "globex-supplier-agreement-initech",
+      "page": 5,
+      "anchor": "§7.2: Supplier must notify Buyer of a personal data breach within 48 hours"
+    },
+    {
+      "fact_id": "globex_inc.sup-liability-cap",
+      "tenant_id": "globex_inc",
+      "slug": "globex-supplier-agreement-initech",
+      "page": 6,
+      "anchor": "§8.1: Supplier's total liability under this agreement is capped at 200%"
+    },
+    {
+      "fact_id": "globex_inc.sup-termination-notice",
+      "tenant_id": "globex_inc",
+      "slug": "globex-supplier-agreement-initech",
+      "page": 7,
+      "anchor": "§12.3: Buyer may terminate for convenience on 90 days written notice"
+    },
+    {
+      "fact_id": "globex_inc.prv-003-financial",
+      "tenant_id": "globex_inc",
+      "slug": "globex-data-retention-and-privacy-policy",
+      "page": 2,
+      "anchor": "POL-PRV-003: Financial records must be retained for 5 years"
+    },
+    {
+      "fact_id": "globex_inc.prv-004-logs",
+      "tenant_id": "globex_inc",
+      "slug": "globex-data-retention-and-privacy-policy",
+      "page": 3,
+      "anchor": "POL-PRV-004: Application logs must be retained for 18 months"
+    },
+    {
+      "fact_id": "globex_inc.prv-009-erasure",
+      "tenant_id": "globex_inc",
+      "slug": "globex-data-retention-and-privacy-policy",
+      "page": 4,
+      "anchor": "POL-PRV-009: Erasure requests under GDPR Art. 17 must be completed within 21 days"
+    }
+  ]
+}

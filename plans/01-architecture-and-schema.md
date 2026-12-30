@@ -16,9 +16,9 @@ Status legend used across all plan files: `[ ] pending`, `[x] done`.
 | Auth | HS256 JWT (`sub`, `tenant_id`, `roles`, `exp`) **and** `X-API-Key` (table `api_keys`, short `key_prefix` + HMAC-SHA256 hash, `revoked_at`, `expires_at`). Both resolve to one `AuthContext(sub, tenant_id, roles)` in a request-scoped `ContextVar`. Fail closed with `401`. No bcrypt for API keys. |
 | HITL write tool | `create_compliance_ticket` → `compliance_tickets` with `UNIQUE (tenant_id, idempotency_key)`. Approve and reject both supported. Audit: `created_by`, `reviewed_by`, `decision_reason`, `status`. |
 | Demo corpus | Deterministic PDFs from `scripts/generate_corpus.py` (reportlab), **committed** to `data/demo/`, plus hand-curated `evals/golden_dataset.jsonl` (60–80 rows). Tenants `acme_corp`, `globex_inc`; roles `employee`, `hr_admin`, `legal`. |
-| CI | GitHub Actions service containers: `pgvector/pgvector:pg16`, Redis, MinIO. Mock LLM, **real** local embedder + cross-encoder for real Tier-1 Recall@5 / MRR gates. CPU-only PyTorch wheels, `actions/cache` for `~/.cache/huggingface`. |
+| CI | GitHub Actions service containers: `pgvector/pgvector:0.8.7-pg16`, Redis, MinIO. Mock LLM, **real** local embedder + cross-encoder for real Tier-1 Recall@5 / MRR gates. CPU-only PyTorch wheels, `actions/cache` for `~/.cache/huggingface`. |
 | Langfuse | Self-hosted via a **separate** compose file (current Langfuse self-host stack is 7 services incl. ClickHouse, MinIO, Redis, Postgres and needs roughly 4 cores / 16 GiB; verified against Langfuse docs). It is optional locally (`--profile`/separate file) and **not** co-hosted on the small AWS instance by default (use Langfuse Cloud there or a dedicated VM). |
-| pgvector | Require `vector` extension >= 0.8.0 (checked at startup). Docker image pinned via `PGVECTOR_IMAGE` env (default `pgvector/pgvector:pg16`). Note: pgvector 1.0 turns iterative scans on by default; we still `SET LOCAL hnsw.iterative_scan = relaxed_order` explicitly so behaviour is identical on 0.8.x and 1.x. |
+| pgvector | Hard startup floor: `vector` extension >= 0.8.0 (iterative scan requires it; app refuses to start below). Recommended: >= `PGVECTOR_RECOMMENDED_VERSION` (0.8.7); below it the app only logs a warning, because managed Postgres (RDS) may lag. Docker image pinned via `PGVECTOR_IMAGE` env (default `pgvector/pgvector:0.8.7-pg16`). Note: pgvector 1.0 turns iterative scans on by default; we still `SET LOCAL hnsw.iterative_scan = relaxed_order` explicitly so behaviour is identical on 0.8.x and 1.x. |
 | LangGraph checkpointer | `AsyncPostgresSaver` (same `langgraph-checkpoint-postgres` package as `PostgresSaver`) because FastAPI is async. Needs a psycopg3 `AsyncConnectionPool` with `autocommit=True`, `row_factory=dict_row`. `setup()` creates checkpoint tables outside Alembic. |
 
 ## 1. System Architecture
@@ -234,6 +234,9 @@ Hard boundaries (enforced by tests in phase 02/03):
 | Rerank | `RERANKER_PROVIDER`, `RERANKER_MODEL`, `COHERE_API_KEY` | `cross_encoder`, `cross-encoder/ms-marco-MiniLM-L-6-v2`, | `none` / `mock` available |
 | Retrieval | `RETRIEVAL_CANDIDATE_K`, `RRF_K`, `RERANK_CANDIDATES`, `FINAL_TOP_K` | `50`, `60`, `30`, `5` | |
 | Retrieval | `HNSW_EF_SEARCH`, `HNSW_MAX_SCAN_TUPLES` | `100`, `20000` | applied per query via `set_config(..., true)` |
+| Agent | `LANGGRAPH_STRICT_MSGPACK` | `true` | restricts checkpoint msgpack deserialization to allow-listed types; set in `Settings`, `.env.example` and compose env, and exported to `os.environ` before `langgraph` is imported; graph state uses plain dict/str/number types only; must be `true` when `APP_ENV=prod` |
+| Infra | `PGVECTOR_IMAGE` | `pgvector/pgvector:0.8.7-pg16` | compose image tag (compose-level variable) |
+| Infra | `PGVECTOR_RECOMMENDED_VERSION` | `0.8.7` | startup warns (not fails) below this; hard floor stays 0.8.0 |
 | Agent | `AGENT_RETRIEVAL_MODE` | `hybrid_rerank` | override for evals |
 | Agent | `REFUSAL_MIN_RERANK_SCORE`, `REFUSAL_MIN_CHUNKS` | calibrated in P3-T03 | deterministic refusal gate |
 | Agent | `MAX_SUBQUERIES` | `3` | bounded multi-hop decomposition |

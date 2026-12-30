@@ -1,0 +1,128 @@
+name: Nightly evals
+
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: "Optional: only run the first N golden queries"
+        required: false
+        type: string
+      modes:
+        description: "Comma-separated retrieval modes"
+        required: false
+        default: vector_only,hybrid_rerank
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly-evals-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  tier2:
+    if: ${{ github.event_name != 'pull_request' || github.repository_owner == github.actor }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    services:
+      postgres:
+        image: pgvector/pgvector:0.8.7-pg16
+        env:
+          POSTGRES_USER: rag
+          POSTGRES_PASSWORD: rag
+          POSTGRES_DB: rag
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U rag -d rag"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      APP_ENV: ci
+      DATABASE_URL_ASYNC: postgresql+asyncpg://rag:rag@localhost:5432/rag
+      DATABASE_URL_SYNC: postgresql+psycopg://rag:rag@localhost:5432/rag
+      LANGGRAPH_DATABASE_URL: postgresql://rag:rag@localhost:5432/rag
+      REDIS_BROKER_URL: redis://localhost:6379/0
+      REDIS_CACHE_URL: redis://localhost:6379/1
+      S3_ENDPOINT_URL: http://localhost:9000
+      S3_BUCKET: rag-documents
+      S3_ACCESS_KEY: minioadmin
+      S3_SECRET_KEY: minioadmin
+      JWT_SECRET: ci-test-jwt-secret-ci-test-jwt-secret-0001
+      API_KEY_HMAC_SECRET: ci-test-hmac-secret-ci-test-hmac-secret-0002
+      LLM_PROVIDER: openai_compat
+      LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+      LLM_BASE_URL: ${{ secrets.LLM_BASE_URL }}
+      LLM_MODEL: ${{ secrets.LLM_MODEL }}
+      JUDGE_MODEL: ${{ secrets.JUDGE_MODEL }}
+      EMBEDDING_PROVIDER: local
+      EMBEDDING_DIM: "384"
+      RERANKER_PROVIDER: cross_encoder
+      LANGFUSE_ENABLED: "false"
+      RATE_LIMIT_FAIL_OPEN: "true"
+      REFUSAL_MIN_RERANK_SCORE: "4.26"
+      LANGGRAPH_STRICT_MSGPACK: "true"
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/setup-stack
+
+      - name: Run Tier-2 benchmark
+        env:
+          MODES: ${{ inputs.modes || 'vector_only,hybrid_rerank' }}
+          LIMIT: ${{ inputs.limit }}
+        run: |
+          args=(--modes "$MODES" --llm live --label nightly)
+          if [ -n "$LIMIT" ]; then
+            args+=(--limit "$LIMIT")
+          fi
+          python -m evals.runner tier2 "${args[@]}"
+
+      - name: Locate latest report
+        id: latest
+        run: |
+          latest_json=""
+          for f in evals/reports/*_nightly.json; do
+            [ -f "$f" ] && latest_json="$f"
+          done
+          if [ -z "$latest_json" ]; then
+            echo "::error::No nightly report was generated in evals/reports/"
+            exit 1
+          fi
+          echo "json=$latest_json" >> "$GITHUB_OUTPUT"
+          echo "md=${latest_json%.json}.md" >> "$GITHUB_OUTPUT"
+
+      - name: Report summary
+        run: |
+          if [ -f "${{ steps.latest.outputs.md }}" ]; then
+            cat "${{ steps.latest.outputs.md }}" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Compare with baseline
+        run: |
+          if [ -f evals/reports/baseline.json ]; then
+            python -m evals.compare evals/reports/baseline.json "${{ steps.latest.outputs.json }}" --tolerance 0.03 --strict-modes
+          else
+            echo "::notice::evals/reports/baseline.json not found; skipping baseline comparison"
+          fi
+
+      - name: Upload reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: tier2-reports
+          path: evals/reports/*
+          if-no-files-found: warn
