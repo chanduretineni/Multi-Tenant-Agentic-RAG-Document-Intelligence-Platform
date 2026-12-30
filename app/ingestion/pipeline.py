@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING
 import structlog
 from sqlalchemy import delete, func, insert, text, update
 
+from app.cache.invalidation import invalidate_tenant_cache
 from app.config import get_settings
 from app.db.models import Chunk, Document
 from app.ingestion.chunker import ChunkDraft, chunk_blocks
@@ -30,11 +31,6 @@ _PARSERS: dict[str, Callable[[], Parser]] = {
     "application/pdf": PdfParser,
     "text/markdown": MarkdownParser,
 }
-
-
-def invalidate_tenant_cache(tenant_id: str) -> None:
-    """Phase-1 stub; P2-T04 replaces it with `INCR rag:{tenant}:ver` on a sync Redis client."""
-    logger.info("tenant_cache_invalidation_stub", tenant_id=tenant_id)
 
 
 def _beat(session_factory: sessionmaker[Session], job_id: uuid.UUID) -> None:

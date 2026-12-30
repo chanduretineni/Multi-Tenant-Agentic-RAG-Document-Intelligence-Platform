@@ -25,10 +25,10 @@ from dataclasses import dataclass
 
 from sqlalchemy import Connection, Engine, text
 
+from app.cache.invalidation import invalidate_tenant_cache
 from app.config import Settings, get_settings
 from app.db.session_sync import build_sync_engine
 from app.ingestion.chunker import build_embedding_input
-from app.ingestion.pipeline import invalidate_tenant_cache
 from app.providers.embeddings.base import Embedder
 from app.providers.factory import build_embedder
 

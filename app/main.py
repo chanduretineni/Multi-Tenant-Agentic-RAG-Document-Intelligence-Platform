@@ -8,6 +8,8 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.api.routers import debug, documents, health, jobs, retrieval
 from app.auth.middleware import AuthContextMiddleware, RequestIdMiddleware
+from app.cache.redis_client import get_async_redis
+from app.cache.retrieval_cache import RetrievalCache
 from app.config import get_settings
 from app.core.errors import register_exception_handlers
 from app.db.session_async import get_async_engine, get_session
@@ -32,6 +34,8 @@ def create_app(
         embedder = build_embedder(settings)
         app.state.embedder = embedder
         app.state.reranker = build_reranker(settings)
+        redis_client = get_async_redis(settings)
+        app.state.retrieval_cache = RetrievalCache(redis_client, settings)
 
         if session_factory is not None:
             sm = session_factory()
@@ -39,16 +43,17 @@ def create_app(
         else:
             engine = get_async_engine()
 
-        async with engine.connect() as conn:
-            await verify_pgvector_version_async(conn, settings.PGVECTOR_RECOMMENDED_VERSION)
-            await verify_embedding_dim_async(embedder, conn, settings)
-            await verify_embedding_model_consistency_async(
-                conn, embedder, strict=settings.STRICT_EMBEDDING_MODEL
-            )
-        app.state.startup_checks_ok = True
         try:
+            async with engine.connect() as conn:
+                await verify_pgvector_version_async(conn, settings.PGVECTOR_RECOMMENDED_VERSION)
+                await verify_embedding_dim_async(embedder, conn, settings)
+                await verify_embedding_model_consistency_async(
+                    conn, embedder, strict=settings.STRICT_EMBEDDING_MODEL
+                )
+            app.state.startup_checks_ok = True
             yield
         finally:
+            await redis_client.aclose()
             if session_factory is None:
                 await engine.dispose()
 

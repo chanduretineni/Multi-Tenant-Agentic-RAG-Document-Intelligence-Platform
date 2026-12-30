@@ -13,10 +13,10 @@ import structlog
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session, sessionmaker
 
+from app.cache.invalidation import invalidate_tenant_cache
 from app.config import get_settings
 from app.db.models import IngestionJob
 from app.ingestion.errors import TransientIngestionError
-from app.ingestion.pipeline import invalidate_tenant_cache
 from app.worker.celery_app import celery_app
 from app.worker.dlq import decide_retry_or_dlq
 from app.worker.job_state import transition
