@@ -132,7 +132,8 @@ class RetrievalService:
         if rerank and hits:
             t = time.perf_counter()
             with tracer.span("rerank", input={"n_candidates": len(hits)}) as sp:
-                scores = await self._reranker.arerank(q, [h.content for h in hits])
+                passages = [f"{h.doc_title} > {h.section_path}\n{h.content}" for h in hits]
+                scores = await self._reranker.arerank(q, passages)
                 rerank_ms = (time.perf_counter() - t) * 1000.0
                 sp.update(output={"ms": rerank_ms, "cache_hit": False})
             ranked = sorted(zip(scores, hits, strict=True), key=lambda p: p[0], reverse=True)

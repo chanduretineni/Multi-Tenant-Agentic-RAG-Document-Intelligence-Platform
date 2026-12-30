@@ -13,6 +13,7 @@ htmlcov/
 evals/reports/*
 !evals/reports/.gitkeep
 !evals/reports/baseline.json
+!evals/reports/baseline.md
 loadtests/results/
 
 .vscode/

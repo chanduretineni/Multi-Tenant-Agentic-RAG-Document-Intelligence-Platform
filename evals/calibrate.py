@@ -12,9 +12,6 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from app.agent.nodes.route_query import make_route_query
-from app.agent.state import AgentState
-from app.providers.llm.mock import MockLLM
 from app.retrieval.schemas import RetrievalHit, RetrievalMode, RetrievalResult
 from evals.corpus_harness import DemoCorpusHarness, create_demo_corpus_harness, load_golden_entries
 from evals.metrics import (
@@ -30,13 +27,6 @@ from evals.schema import GoldenEntry
 from evals.validate_golden import REPO_ROOT
 
 DEFAULT_THRESHOLDS_PATH = REPO_ROOT / "evals" / "thresholds.json"
-
-INTENT_TO_TOOL = {
-    "document_qa": "hybrid_rag_retrieval",
-    "metadata_lookup": "tenant_stats_lookup",
-    "actionable_workflow": "create_compliance_ticket",
-    "out_of_scope": "none",
-}
 
 
 def floor_to_0_01(value: float) -> float:
@@ -87,7 +77,7 @@ def sweep_refusal_threshold(
         return 0.0, conf
 
     candidates = [scores[0] - 0.5]
-    candidates.extend(0.5 * (a + b) for a, b in zip(scores, scores[1:], strict=True))
+    candidates.extend(0.5 * (a + b) for a, b in zip(scores, scores[1:], strict=False))
     candidates.append(scores[-1] + 0.5)
 
     scored: list[tuple[float, RefusalConfusion]] = [
@@ -117,37 +107,8 @@ def sweep_refusal_threshold(
 
 
 async def _evaluate_routing(entries: list[GoldenEntry], harness: DemoCorpusHarness) -> float:
-    from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
-    from sqlalchemy.pool import NullPool
-
-    from app.agent.graph import AgentDeps
-    from app.retrieval.service import RetrievalService, repo_factory_from_sessionmaker
-
-    engine = create_async_engine(harness.async_url, poolclass=NullPool)
-    try:
-        sm = async_sessionmaker(engine, expire_on_commit=False)
-        deps = AgentDeps(
-            llm=MockLLM(ttft_ms=0, token_delay_ms=0),
-            retrieval=RetrievalService(
-                embedder=harness.embedder,
-                reranker=harness.reranker,
-                repo_factory=repo_factory_from_sessionmaker(sm),
-                cache=None,
-                settings=harness.settings,
-            ),
-            session_factory=sm,
-            settings=harness.settings,
-        )
-        route_node = make_route_query(deps)
-        pairs: list[tuple[str, str]] = []
-        for row in entries:
-            state: AgentState = {"question": row.query}
-            out = await route_node(state)
-            predicted_tool = INTENT_TO_TOOL[out["intent"]]
-            pairs.append((row.expected_tool, predicted_tool))
-        return routing_accuracy(pairs)
-    finally:
-        await engine.dispose()
+    pairs = [(row.expected_tool, await harness.route(row)) for row in entries]
+    return routing_accuracy(pairs)
 
 
 def _print_metrics(metrics_by_mode: dict[RetrievalMode, RetrievalMetrics]) -> None:
@@ -205,11 +166,7 @@ async def run_calibration(output_path: Path = DEFAULT_THRESHOLDS_PATH) -> int:
 
         vec_m = metrics_by_mode[RetrievalMode.vector_only]
         rerank_m = metrics_by_mode[RetrievalMode.hybrid_rerank]
-        overall_delta = (
-            rerank_m.overall.recall_at_5
-            if False
-            else (rerank_m.overall.recall_at_k - vec_m.overall.recall_at_k)
-        )
+        overall_delta = rerank_m.overall.recall_at_k - vec_m.overall.recall_at_k
         exact_delta = (
             rerank_m.by_category["exact_id"].recall_at_k - vec_m.by_category["exact_id"].recall_at_k
         )

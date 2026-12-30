@@ -8,7 +8,7 @@ No timestamps or randomness: ``rl_config.invariant = 1`` fixes dates and documen
 from __future__ import annotations
 
 import io
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from xml.sax.saxutils import escape
 
 from reportlab import rl_config
@@ -69,6 +69,15 @@ def sec(
         clauses=tuple(clauses),
         facts=tuple(Fact(fid, anchor) for fid, anchor in (facts or [])),
     )
+
+
+def with_extra_clauses(spec: DocSpec, extra: dict[int, list[tuple[str, str]]]) -> DocSpec:
+    """Append distractor H2 clauses to sections (0-based index == page); page count is unchanged."""
+    sections = tuple(
+        replace(section, clauses=section.clauses + tuple(extra.get(index, ())))
+        for index, section in enumerate(spec.sections)
+    )
+    return replace(spec, sections=sections)
 
 
 def build_pdf(spec: DocSpec) -> bytes:

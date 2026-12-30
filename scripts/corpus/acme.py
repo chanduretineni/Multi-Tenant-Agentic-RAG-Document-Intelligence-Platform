@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from scripts.corpus.render import DocSpec, sec
+from scripts.corpus.render import DocSpec, sec, with_extra_clauses
 
 T = "acme_corp"
 
@@ -725,6 +725,317 @@ RETENTION = DocSpec(
             ],
         ),
     ),
+)
+
+# --- Cross-page distractors -------------------------------------------------------------------
+# Near-identical clauses for each ID family are spread over pages that do NOT hold the planted
+# facts (section index == page - 1), so dense retrieval cannot satisfy a page-level hit by luck
+# while exact-ID matching (FTS + cross-encoder) still pinpoints the right page. Page counts and
+# fact anchors are unchanged.
+
+SECURITY = with_extra_clauses(
+    SECURITY,
+    {
+        3: [
+            (
+                "POL-SEC-011 Contractor Portal Passwords",
+                "POL-SEC-011: Contractor portal passwords must be rotated every 30 days.\n\n"
+                "Contractor portal accounts are disabled after 60 days of inactivity.",
+            ),
+            (
+                "POL-SEC-012 Vendor Account Passwords",
+                "POL-SEC-012: Vendor account passwords must be rotated every 45 days.\n\n"
+                "Vendor accounts are reviewed quarterly by the sponsoring manager.",
+            ),
+            (
+                "POL-SEC-013 Break-Glass Account Passwords",
+                "POL-SEC-013: Break-glass account passwords must be rotated after every use.\n\n"
+                "Each use is reviewed by the security manager within 2 days.",
+            ),
+            (
+                "POL-SEC-017 Emergency Access Tokens",
+                "POL-SEC-017: Emergency access tokens must be rotated every 14 days.\n\n"
+                "Tokens are kept in a sealed vault and logged on every checkout.",
+            ),
+        ],
+        4: [
+            (
+                "POL-SEC-032 Database Credential Rotation",
+                "POL-SEC-032: Database credentials must be rotated every 60 days.\n\n"
+                "Credentials are issued per application and never shared between environments.",
+            ),
+            (
+                "POL-SEC-033 API Key Rotation",
+                "POL-SEC-033: Third-party API keys must be rotated every 150 days.\n\n"
+                "Keys are stored in the central secrets manager and scoped to one integration.",
+            ),
+            (
+                "POL-SEC-034 SSH Key Rotation",
+                "POL-SEC-034: SSH keys for production access must be rotated every 365 days.\n\n"
+                "Keys older than the limit are revoked automatically.",
+            ),
+        ],
+        5: [
+            (
+                "POL-SEC-035 Kiosk Account Passwords",
+                "POL-SEC-035: Kiosk account passwords must be rotated every 21 days.\n\n"
+                "Kiosk accounts cannot access customer data.",
+            ),
+            (
+                "POL-SEC-036 Test Environment Passwords",
+                "POL-SEC-036: Test environment passwords must be rotated every 100 days.\n\n"
+                "Test environments must not contain production data.",
+            ),
+            (
+                "POL-SEC-037 Backup Encryption Key Rotation",
+                "POL-SEC-037: Backup encryption keys must be rotated every 240 days.\n\n"
+                "Retired keys are retained in escrow for 12 months.",
+            ),
+        ],
+    },
+)
+
+HANDBOOK = with_extra_clauses(
+    HANDBOOK,
+    {
+        1: [
+            (
+                "POL-HR-040 Wellness Coaching",
+                "POL-HR-040: The wellness program provides up to 6 confidential coaching sessions "
+                "per year with a certified health coach.",
+            ),
+            (
+                "POL-HR-048 Dependent Care FSA",
+                "POL-HR-048: Dependent care FSA contributions are limited to $5,000 per plan year.",
+            ),
+        ],
+        2: [
+            (
+                "POL-HR-041 Financial Counselling",
+                "POL-HR-041: Employees may book up to 3 confidential financial counselling sessions "
+                "per year at no cost.",
+            ),
+            (
+                "POL-HR-049 Limited-Purpose FSA",
+                "POL-HR-049: Limited-purpose FSA contributions are limited to $1,500 per plan year.",
+            ),
+        ],
+        3: [
+            (
+                "POL-HR-042 Career Counselling",
+                "POL-HR-042: Employees may book up to 4 confidential career counselling sessions "
+                "per year.",
+            ),
+            (
+                "POL-HR-050 Commuter Benefit",
+                "POL-HR-050: Commuter benefit contributions are limited to $315 per month.",
+            ),
+        ],
+        5: [
+            (
+                "POL-HR-043 Peer Support Network",
+                "POL-HR-043: Trained peer supporters offer up to 10 confidential peer support "
+                "sessions per issue.",
+            ),
+            (
+                "POL-HR-051 Wellness Account",
+                "POL-HR-051: Wellness account contributions are limited to $600 per calendar year.",
+            ),
+        ],
+        6: [
+            (
+                "POL-HR-044 Substance Support Program",
+                "POL-HR-044: The substance support program provides up to 12 confidential "
+                "counselling sessions per episode of care.",
+            ),
+            (
+                "POL-HR-052 Charitable Matching",
+                "POL-HR-052: Charitable donations are matched up to $1,000 per calendar year.",
+            ),
+        ],
+        7: [
+            (
+                "POL-HR-045 Ergonomic Assessments",
+                "POL-HR-045: Employees may request up to 2 ergonomic assessment sessions per year.",
+            ),
+            (
+                "POL-HR-053 FSA Claims Deadline",
+                "POL-HR-053: FSA claims must be submitted within 90 days after the plan year ends.",
+            ),
+        ],
+    },
+)
+
+COMPENSATION = with_extra_clauses(
+    COMPENSATION,
+    {
+        0: [
+            (
+                "POL-HR-047 Band E3 Eligibility",
+                "POL-HR-047: Band E3 applies to senior individual contributors with 5 to 8 years "
+                "of experience.",
+            ),
+        ],
+        2: [
+            (
+                "POL-HR-040 Band E3 Relocation Allowance",
+                "POL-HR-040: Band E3 relocation allowance is $8,000 for moves above 50 miles.",
+            ),
+            (
+                "POL-HR-041 Band E3 Equity Grant",
+                "POL-HR-041: Band E3 new-hire equity grants are $12,000 vesting over 4 years.",
+            ),
+        ],
+        3: [
+            (
+                "POL-HR-042 Band E3 On-Call Pay",
+                "POL-HR-042: Band E3 on-call pay is $150 per week of rotation.",
+            ),
+            (
+                "POL-HR-043 Band E3 Overtime Eligibility",
+                "POL-HR-043: Band E3 roles are exempt from overtime pay.",
+            ),
+            (
+                "POL-HR-044 Band E3 Sign-On Bonus",
+                "POL-HR-044: Band E3 sign-on bonuses are capped at $10,000.",
+            ),
+        ],
+        4: [
+            (
+                "POL-HR-045 Band E3 Notice Period",
+                "POL-HR-045: Band E3 employees give 30 days notice of resignation.",
+            ),
+            (
+                "POL-HR-046 Band E3 Severance",
+                "POL-HR-046: Band E3 severance is 6 weeks of base salary.",
+            ),
+        ],
+    },
+)
+
+MSA = with_extra_clauses(
+    MSA,
+    {
+        1: [
+            (
+                "Related Agreement MSA-2024-0111",
+                "MSA-2024-0111 is made between Acme Corp (Customer) and Fabrikam Freight Inc "
+                "(Supplier) and is unrelated to this agreement.",
+            ),
+            (
+                "Related Agreement MSA-2024-0112",
+                "MSA-2024-0112 is made between Acme Corp (Customer) and Contoso Packaging Co "
+                "(Supplier) and is unrelated to this agreement.",
+            ),
+            (
+                "§5.4 Service Credit Cap",
+                "§5.4: Supplier's total liability for service credits in any month is capped at "
+                "15% of the monthly fee.",
+            ),
+        ],
+        2: [
+            (
+                "Related Agreement MSA-2024-0113",
+                "MSA-2024-0113 is made between Acme Corp (Customer) and Tailspin Cargo Ltd "
+                "(Supplier) and is unrelated to this agreement.",
+            ),
+            (
+                "Related Agreement MSA-2024-0114",
+                "MSA-2024-0114 is made between Acme Corp (Customer) and Litware Storage LLC "
+                "(Supplier) and is unrelated to this agreement.",
+            ),
+            (
+                "§6.4 Interest Cap",
+                "§6.4: Customer's total liability for late payment interest is capped at 12% of "
+                "the overdue amount.",
+            ),
+        ],
+        3: [
+            (
+                "§8.4 Audit Cost Cap",
+                "§8.4: Supplier's total liability for the cost of a Customer security audit is "
+                "capped at $150,000.",
+            ),
+            (
+                "§8.5 Remediation Cap",
+                "§8.5: Supplier's total liability for security incident remediation costs is "
+                "capped at $750,000.",
+            ),
+        ],
+        5: [
+            (
+                "Related Agreement MSA-2024-0115",
+                "MSA-2024-0115 is made between Acme Corp (Customer) and Proseware Transit Inc "
+                "(Supplier) and is unrelated to this agreement.",
+            ),
+            (
+                "Related Agreement MSA-2024-0116",
+                "MSA-2024-0116 is made between Acme Corp (Customer) and Adatum Pallets Ltd "
+                "(Supplier) and is unrelated to this agreement.",
+            ),
+            (
+                "§11.6 Termination Fee Cap",
+                "§11.6: Customer's total liability for early termination fees is capped at 3 "
+                "months of fees.",
+            ),
+        ],
+        6: [
+            (
+                "Related Agreement MSA-2024-0118",
+                "MSA-2024-0118 is made between Acme Corp (Customer) and Wingtip Handling GmbH "
+                "(Supplier) and is unrelated to this agreement.",
+            ),
+            (
+                "Related Agreement MSA-2024-0119",
+                "MSA-2024-0119 is made between Acme Corp (Customer) and Lucerne Courier SA "
+                "(Supplier) and is unrelated to this agreement.",
+            ),
+            (
+                "§13.4 Insurance Cover",
+                "§13.4: Supplier's liability insurance cover must be at least $5,000,000.",
+            ),
+        ],
+    },
+)
+
+RETENTION = with_extra_clauses(
+    RETENTION,
+    {
+        0: [
+            (
+                "POL-PRV-001 Policy Records",
+                "POL-PRV-001: Records of this policy and its approvals must be retained for 3 years.",
+            ),
+        ],
+        2: [
+            (
+                "POL-PRV-002 Vendor Invoices",
+                "POL-PRV-002: Vendor invoices must be retained for 5 years.",
+            ),
+            (
+                "POL-PRV-012 Tax Filings",
+                "POL-PRV-012: Tax filings must be retained for 9 years.",
+            ),
+            (
+                "POL-PRV-013 Customer Records",
+                "POL-PRV-013: Customer account records must be retained for 4 years after closure.",
+            ),
+        ],
+        3: [
+            (
+                "POL-PRV-014 Board Minutes",
+                "POL-PRV-014: Board minutes must be retained for 12 years.",
+            ),
+            (
+                "POL-PRV-015 Insurance Policies",
+                "POL-PRV-015: Insurance policies must be retained for 11 years after expiry.",
+            ),
+            (
+                "POL-PRV-016 Audit Workpapers",
+                "POL-PRV-016: Audit workpapers must be retained for 4 years.",
+            ),
+        ],
+    },
 )
 
 DOCS: tuple[DocSpec, ...] = (SECURITY, HANDBOOK, COMPENSATION, MSA, RETENTION)

@@ -41,6 +41,13 @@ TENANT_NAMES = {
     "globex_inc": "Globex Inc",
 }
 
+INTENT_TO_TOOL = {
+    "document_qa": "hybrid_rag_retrieval",
+    "metadata_lookup": "tenant_stats_lookup",
+    "actionable_workflow": "create_compliance_ticket",
+    "out_of_scope": "none",
+}
+
 
 class _LocalDemoStorage:
     """Read committed demo PDFs directly from ``data/demo/`` without touching MinIO."""
@@ -113,6 +120,34 @@ class DemoCorpusHarness(AbstractContextManager["DemoCorpusHarness"]):
             )
         finally:
             auth_ctx.reset(token)
+
+    async def route(self, row: GoldenEntry) -> str:
+        """Run the real ``route_query`` node (rules first, ``MockLLM`` fallback) for *row*."""
+        from app.agent.graph import AgentDeps
+        from app.agent.nodes.route_query import make_route_query
+        from app.providers.llm.mock import MockLLM
+
+        sm = self._sessionmaker_for_loop()
+        deps = AgentDeps(
+            llm=MockLLM(ttft_ms=0, token_delay_ms=0),
+            retrieval=RetrievalService(
+                embedder=self.embedder,
+                reranker=self.reranker,
+                repo_factory=repo_factory_from_sessionmaker(sm),
+                cache=None,
+                settings=self.settings,
+            ),
+            session_factory=sm,
+            settings=self.settings,
+        )
+        token = set_auth_context(
+            AuthContext(sub="eval", tenant_id=row.tenant_id, roles=frozenset(row.roles))
+        )
+        try:
+            out = await make_route_query(deps)({"question": row.query, "tenant_id": row.tenant_id})
+        finally:
+            auth_ctx.reset(token)
+        return INTENT_TO_TOOL[out["intent"]]
 
     def close(self) -> None:
         self.sync_engine.dispose()

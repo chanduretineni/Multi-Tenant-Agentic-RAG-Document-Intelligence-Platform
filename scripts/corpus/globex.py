@@ -6,7 +6,7 @@ POL-PRV-003) but carry different thresholds, so tenant isolation errors are visi
 
 from __future__ import annotations
 
-from scripts.corpus.render import DocSpec, sec
+from scripts.corpus.render import DocSpec, sec, with_extra_clauses
 
 T = "globex_inc"
 
@@ -674,6 +674,315 @@ RETENTION = DocSpec(
             ],
         ),
     ),
+)
+
+# --- Cross-page distractors (see acme.py): same ID families, placed on non-target pages ---------
+
+SECURITY = with_extra_clauses(
+    SECURITY,
+    {
+        3: [
+            (
+                "POL-SEC-011 Temporary Staff Passwords",
+                "POL-SEC-011: Temporary staff passwords must be rotated every 15 days.\n\n"
+                "Temporary staff accounts expire automatically after 90 days.",
+            ),
+            (
+                "POL-SEC-012 Partner Portal Passwords",
+                "POL-SEC-012: Partner portal passwords must be rotated every 75 days.\n\n"
+                "Partner portal accounts are reviewed every quarter.",
+            ),
+            (
+                "POL-SEC-013 Emergency Account Passwords",
+                "POL-SEC-013: Emergency account passwords must be rotated after every use.\n\n"
+                "Each use is reviewed by the on-call security lead.",
+            ),
+            (
+                "POL-SEC-017 Lab Account Passwords",
+                "POL-SEC-017: Lab account passwords must be rotated every 120 days.\n\n"
+                "Lab accounts cannot reach production systems.",
+            ),
+        ],
+        4: [
+            (
+                "POL-SEC-028 Database Credential Rotation",
+                "POL-SEC-028: Database credentials must be rotated every 180 days.\n\n"
+                "Credentials are issued per service and logged when issued.",
+            ),
+            (
+                "POL-SEC-029 API Token Rotation",
+                "POL-SEC-029: Third-party API tokens must be rotated every 270 days.\n\n"
+                "Tokens are stored in the platform vault and scoped to one integration.",
+            ),
+            (
+                "POL-SEC-032 SSH Key Rotation",
+                "POL-SEC-032: SSH keys for production access must be rotated every 730 days.\n\n"
+                "Keys older than the limit are revoked by the platform team.",
+            ),
+        ],
+        5: [
+            (
+                "POL-SEC-033 Kiosk Account Passwords",
+                "POL-SEC-033: Kiosk account passwords must be rotated every 10 days.\n\n"
+                "Kiosk accounts cannot access customer data.",
+            ),
+            (
+                "POL-SEC-034 Staging Environment Passwords",
+                "POL-SEC-034: Staging environment passwords must be rotated every 150 days.\n\n"
+                "Staging environments must not hold production data.",
+            ),
+            (
+                "POL-SEC-035 Backup Encryption Key Rotation",
+                "POL-SEC-035: Backup encryption keys must be rotated every 540 days.\n\n"
+                "Retired keys are held in escrow for 18 months.",
+            ),
+        ],
+    },
+)
+
+HANDBOOK = with_extra_clauses(
+    HANDBOOK,
+    {
+        1: [
+            (
+                "POL-HR-040 Wellness Coaching",
+                "POL-HR-040: The wellness program provides up to 4 confidential coaching sessions "
+                "per year.",
+            ),
+            (
+                "POL-HR-048 Dependent Care Account",
+                "POL-HR-048: Dependent care account contributions are limited to $4,000 per plan "
+                "year.",
+            ),
+        ],
+        2: [
+            (
+                "POL-HR-041 Financial Counselling",
+                "POL-HR-041: Employees may book up to 2 confidential financial counselling sessions "
+                "per year.",
+            ),
+            (
+                "POL-HR-049 Commuter Account",
+                "POL-HR-049: Commuter account contributions are limited to $280 per month.",
+            ),
+        ],
+        3: [
+            (
+                "POL-HR-042 Career Counselling",
+                "POL-HR-042: Employees may book up to 6 confidential career counselling sessions "
+                "per year.",
+            ),
+            (
+                "POL-HR-050 Wellness Account",
+                "POL-HR-050: Wellness account contributions are limited to $500 per calendar year.",
+            ),
+        ],
+        5: [
+            (
+                "POL-HR-043 Peer Support Network",
+                "POL-HR-043: Trained peer supporters offer up to 8 confidential peer support "
+                "sessions per issue.",
+            ),
+            (
+                "POL-HR-051 Charitable Matching",
+                "POL-HR-051: Charitable donations are matched up to $750 per calendar year.",
+            ),
+        ],
+        6: [
+            (
+                "POL-HR-044 Substance Support Program",
+                "POL-HR-044: The substance support program provides up to 9 confidential "
+                "counselling sessions per episode of care.",
+            ),
+            (
+                "POL-HR-052 HSA Eligibility",
+                "POL-HR-052: HSA enrolment requires a qualifying high-deductible health plan.",
+            ),
+            (
+                "POL-HR-053 HSA Catch-Up",
+                "POL-HR-053: HSA catch-up contributions are limited to $1,000 per year for "
+                "employees aged 55 or older.",
+            ),
+        ],
+    },
+)
+
+COMPENSATION = with_extra_clauses(
+    COMPENSATION,
+    {
+        0: [
+            (
+                "POL-HR-047 Band G3 Eligibility",
+                "POL-HR-047: Band G3 applies to experienced individual contributors with 4 to 7 "
+                "years of experience.",
+            ),
+        ],
+        2: [
+            (
+                "POL-HR-040 Band G3 Relocation Allowance",
+                "POL-HR-040: Band G3 relocation allowance is $6,000 for moves above 40 miles.",
+            ),
+            (
+                "POL-HR-041 Band G3 Equity Grant",
+                "POL-HR-041: Band G3 new-hire equity grants are $9,000 vesting over 3 years.",
+            ),
+        ],
+        3: [
+            (
+                "POL-HR-042 Band G3 On-Call Pay",
+                "POL-HR-042: Band G3 on-call pay is $120 per week of rotation.",
+            ),
+            (
+                "POL-HR-043 Band G3 Overtime Eligibility",
+                "POL-HR-043: Band G3 roles are eligible for overtime pay above 45 hours per week.",
+            ),
+            (
+                "POL-HR-044 Band G3 Sign-On Bonus",
+                "POL-HR-044: Band G3 sign-on bonuses are capped at $7,500.",
+            ),
+        ],
+        4: [
+            (
+                "POL-HR-045 Band G3 Notice Period",
+                "POL-HR-045: Band G3 employees give 14 days notice of resignation.",
+            ),
+            (
+                "POL-HR-046 Band G3 Severance",
+                "POL-HR-046: Band G3 severance is 4 weeks of base salary.",
+            ),
+        ],
+    },
+)
+
+SUPPLIER = with_extra_clauses(
+    SUPPLIER,
+    {
+        1: [
+            (
+                "Related Agreement SUP-2023-0440",
+                "SUP-2023-0440 is made between Globex Inc (Buyer) and Hooli Devices Inc (Supplier) "
+                "and is unrelated to this agreement.",
+            ),
+            (
+                "Related Agreement SUP-2023-0441",
+                "SUP-2023-0441 is made between Globex Inc (Buyer) and Pied Piper Hosting LLC "
+                "(Supplier) and is unrelated to this agreement.",
+            ),
+            (
+                "§4.4 Service Credit Cap",
+                "§4.4: Supplier's total liability for service credits in any month is capped at "
+                "10% of the monthly fee.",
+            ),
+        ],
+        2: [
+            (
+                "Related Agreement SUP-2023-0443",
+                "SUP-2023-0443 is made between Globex Inc (Buyer) and Umbrella Logistics Ltd "
+                "(Supplier) and is unrelated to this agreement.",
+            ),
+            (
+                "Related Agreement SUP-2023-0444",
+                "SUP-2023-0444 is made between Globex Inc (Buyer) and Soylent Foods Co (Supplier) "
+                "and is unrelated to this agreement.",
+            ),
+            (
+                "§5.4 Interest Cap",
+                "§5.4: Buyer's total liability for late payment interest is capped at 15% of the "
+                "overdue amount.",
+            ),
+        ],
+        3: [
+            (
+                "Related Agreement SUP-2023-0445",
+                "SUP-2023-0445 is made between Globex Inc (Buyer) and Vandelay Imports Inc "
+                "(Supplier) and is unrelated to this agreement.",
+            ),
+            (
+                "§6.4 Licence Cap",
+                "§6.4: Supplier's total liability for licence infringement is capped at $500,000.",
+            ),
+        ],
+        4: [
+            (
+                "§7.4 Audit Cost Cap",
+                "§7.4: Supplier's total liability for the cost of a Buyer security audit is capped "
+                "at $200,000.",
+            ),
+            (
+                "§7.5 Remediation Cap",
+                "§7.5: Supplier's total liability for security incident remediation costs is "
+                "capped at $1,000,000.",
+            ),
+        ],
+        6: [
+            (
+                "Related Agreement SUP-2023-0446",
+                "SUP-2023-0446 is made between Globex Inc (Buyer) and Gringotts Vaults Ltd "
+                "(Supplier) and is unrelated to this agreement.",
+            ),
+            (
+                "§12.5 Termination Fee Cap",
+                "§12.5: Buyer's total liability for early termination fees is capped at 4 months "
+                "of fees.",
+            ),
+        ],
+        7: [
+            (
+                "Related Agreement SUP-2023-0447",
+                "SUP-2023-0447 is made between Globex Inc (Buyer) and Oscorp Materials Inc "
+                "(Supplier) and is unrelated to this agreement.",
+            ),
+            (
+                "Related Agreement SUP-2023-0448",
+                "SUP-2023-0448 is made between Globex Inc (Buyer) and Stark Fabrication LLC "
+                "(Supplier) and is unrelated to this agreement.",
+            ),
+            (
+                "§14.4 Insurance Cover",
+                "§14.4: Supplier's liability insurance cover must be at least $6,000,000.",
+            ),
+        ],
+    },
+)
+
+RETENTION = with_extra_clauses(
+    RETENTION,
+    {
+        0: [
+            (
+                "POL-PRV-001 Policy Records",
+                "POL-PRV-001: Records of this policy and its approvals must be retained for 2 years.",
+            ),
+        ],
+        2: [
+            (
+                "POL-PRV-002 Vendor Invoices",
+                "POL-PRV-002: Vendor invoices must be retained for 4 years.",
+            ),
+            (
+                "POL-PRV-012 Tax Filings",
+                "POL-PRV-012: Tax filings must be retained for 7 years.",
+            ),
+            (
+                "POL-PRV-013 Customer Records",
+                "POL-PRV-013: Customer account records must be retained for 3 years after closure.",
+            ),
+        ],
+        3: [
+            (
+                "POL-PRV-014 Board Minutes",
+                "POL-PRV-014: Board minutes must be retained for 10 years.",
+            ),
+            (
+                "POL-PRV-015 Insurance Policies",
+                "POL-PRV-015: Insurance policies must be retained for 9 years after expiry.",
+            ),
+            (
+                "POL-PRV-016 Audit Workpapers",
+                "POL-PRV-016: Audit workpapers must be retained for 6 years.",
+            ),
+        ],
+    },
 )
 
 DOCS: tuple[DocSpec, ...] = (SECURITY, HANDBOOK, COMPENSATION, SUPPLIER, RETENTION)

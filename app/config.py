@@ -97,7 +97,7 @@ class Settings(BaseSettings):
     AGENT_RETRIEVAL_MODE: Literal[
         "hybrid_rerank", "vector_only", "fts_only", "hybrid_no_rerank"
     ] = "hybrid_rerank"
-    REFUSAL_MIN_RERANK_SCORE: float = -100000.0
+    REFUSAL_MIN_RERANK_SCORE: float = 4.26
     REFUSAL_MIN_CHUNKS: int = 1
     MAX_SUBQUERIES: int = 3
     LANGGRAPH_STRICT_MSGPACK: bool = True

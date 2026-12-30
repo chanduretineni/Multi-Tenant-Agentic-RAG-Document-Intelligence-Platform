@@ -40,7 +40,10 @@ def _reset_auth_ctx() -> Any:
 @pytest.fixture
 def lg_settings(test_db_urls: tuple[str, str]) -> Settings:
     url = test_db_urls[1].replace("postgresql+asyncpg", "postgresql", 1)
-    return get_settings().model_copy(update={"LANGGRAPH_DATABASE_URL": url})
+    # MockReranker scores are in [0, 1]: keep the calibrated cross-encoder gate out of the way.
+    return get_settings().model_copy(
+        update={"LANGGRAPH_DATABASE_URL": url, "REFUSAL_MIN_RERANK_SCORE": -100000.0}
+    )
 
 
 @pytest.fixture
