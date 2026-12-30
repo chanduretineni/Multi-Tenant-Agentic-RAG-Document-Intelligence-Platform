@@ -213,7 +213,7 @@ Rules: one task at a time; run its checks; update `Status`; add notes to "Handof
   6. Tests: `tests/unit/test_aws_preflight.py` (env validation logic with injected fakes; no AWS calls).
 - **Relevant context:** `01 §3` env vars, `01 §0` Langfuse decision, Locust results from P3-T06.
 - **Verify:** `docker compose -f infra/aws/compose.prod.yml config -q`; `python scripts/aws_preflight.py --env-file .env.prod` (against real RDS/ElastiCache/S3 during an actual deployment); `bash scripts/aws_smoke.sh https://<host>`; `pytest tests/unit/test_aws_preflight.py -q`.
-- **Status:** `[ ] pending`
+- **Status:** `[x] done`
 
 ---
 
@@ -308,3 +308,8 @@ python scripts/aws_preflight.py --env-file .env.prod
   - Locust design: `cache_hit` / `cache_miss` are logged straight onto their own stats entries (type `CACHE`) so they appear in `*_stats.csv` without inflating the `Aggregated` row; `summarize_locust.py` computes Cache Hit % from them (`n/a` when absent). `ChatUser` uses a plain `requests` session and fires only `chat_ttft` / `chat_total` (SSE type), so the Aggregated row of a chat run contains those two entries per chat. Weight-0 users (`UploadUser`, `RateLimitProbeUser`) are enabled by reading `--tags` from `sys.argv`; with `--tags upload|ratelimit` only that probe has weight. Mock stack sets `REFUSAL_MIN_RERANK_SCORE=-100000.0` so mock chat streams tokens.
   - Verified: `docker compose -f docker-compose.yml -f docker-compose.loadtest.yml config -q`, `ruff check .`, `ruff format --check .`, `mypy app evals`, `pytest tests/unit/test_locust_helpers.py tests/unit/test_summarize_locust.py -q` (13 passed), plus an import check of `loadtests/locustfile.py` (weights 6/2/1/0/0).
   - NOT run (left for manual execution): the 200k-chunk load, `bench_toggle.py` against the DB, live S0/S1/S2 Locust runs, the rate-limit probe, live-TTFT runs and the EXPLAIN evidence; no numbers were produced or written to `docs/benchmarks.md`.
+
+- **P3-T08 (done):**
+  - Files: `infra/aws/compose.prod.yml` (`migrate`, `api`, `worker`, `beat`, `nginx` only; `${ECR_IMAGE:-...}` default so `config -q` works without env vars; `env_file` `.env.prod` with `required: false`; `awslogs` driver; `LANGGRAPH_STRICT_MSGPACK=true`; no `S3_ENDPOINT_URL`; `/readyz` healthcheck), `infra/aws/nginx.conf` (TLS termination + ALB HTTP notes, `client_max_body_size 26m`, SSE `/api/v1/chat/stream` with `proxy_buffering off` / `proxy_read_timeout 3600s` / `X-Accel-Buffering` passthrough), `infra/aws/iam-policy.json` (least-privilege S3 `ListBucket`/`PutObject`/`GetObject`/`DeleteObject` + scoped SSM `GetParameters`/`GetParametersByPath`), `scripts/aws_preflight.py` (injectable probes for env/secrets/SSL URLs, RDS `pgvector >= 0.8.0` floor & `0.8.7` warn & `EMBEDDING_DIM` vs `chunks.embedding` `atttypmod`, S3 `_preflight/<uuid>` put/get/delete, Redis broker `noeviction` & cache `volatile-lru` vs `allkeys-lru` warn, local model weights), `scripts/aws_smoke.sh`, `docs/aws-deployment.md`, and `tests/unit/test_aws_preflight.py` (9 tests).
+  - Verified: `docker compose -f infra/aws/compose.prod.yml config -q`, `ruff check .`, `ruff format --check .`, `mypy app evals`, `pytest tests/unit/test_aws_preflight.py -q` (9 passed).
+  - NOT run (requires live AWS infrastructure): `python scripts/aws_preflight.py --env-file .env.prod` against real RDS/ElastiCache/S3 and `bash scripts/aws_smoke.sh https://<host>`.

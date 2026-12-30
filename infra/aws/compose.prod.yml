@@ -1,0 +1,100 @@
+x-awslogs-options: &awslogs-options
+  awslogs-region: ${AWS_REGION:-us-east-1}
+  awslogs-group: ${AWSLOGS_GROUP:-/rag-platform/prod}
+  awslogs-create-group: "true"
+
+services:
+  migrate:
+    image: ${ECR_IMAGE:-123456789012.dkr.ecr.us-east-1.amazonaws.com/rag-platform:latest}
+    env_file:
+      - path: .env.prod
+        required: false
+    environment:
+      LANGGRAPH_STRICT_MSGPACK: "true"
+    command: sh -c "alembic upgrade head && python scripts/init_checkpointer.py"
+    restart: "no"
+    logging:
+      driver: awslogs
+      options:
+        <<: *awslogs-options
+        awslogs-stream-prefix: migrate
+
+  api:
+    image: ${ECR_IMAGE:-123456789012.dkr.ecr.us-east-1.amazonaws.com/rag-platform:latest}
+    env_file:
+      - path: .env.prod
+        required: false
+    environment:
+      LANGGRAPH_STRICT_MSGPACK: "true"
+    expose:
+      - "8000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers ${API_WORKERS:-2}
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://localhost:8000/readyz || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 60s
+    restart: unless-stopped
+    logging:
+      driver: awslogs
+      options:
+        <<: *awslogs-options
+        awslogs-stream-prefix: api
+
+  worker:
+    image: ${ECR_IMAGE:-123456789012.dkr.ecr.us-east-1.amazonaws.com/rag-platform:latest}
+    env_file:
+      - path: .env.prod
+        required: false
+    environment:
+      LANGGRAPH_STRICT_MSGPACK: "true"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    command: celery -A app.worker.celery_app worker -Q ingestion -c ${CELERY_CONCURRENCY:-2} --loglevel=INFO
+    restart: unless-stopped
+    logging:
+      driver: awslogs
+      options:
+        <<: *awslogs-options
+        awslogs-stream-prefix: worker
+
+  beat:
+    image: ${ECR_IMAGE:-123456789012.dkr.ecr.us-east-1.amazonaws.com/rag-platform:latest}
+    env_file:
+      - path: .env.prod
+        required: false
+    environment:
+      LANGGRAPH_STRICT_MSGPACK: "true"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    command: celery -A app.worker.celery_app beat --loglevel=INFO
+    restart: unless-stopped
+    logging:
+      driver: awslogs
+      options:
+        <<: *awslogs-options
+        awslogs-stream-prefix: beat
+
+  nginx:
+    image: nginx:1.27-alpine
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./certs:/etc/nginx/certs:ro
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+    logging:
+      driver: awslogs
+      options:
+        <<: *awslogs-options
+        awslogs-stream-prefix: nginx
