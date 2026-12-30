@@ -28,6 +28,7 @@ def pytest_asyncio_loop_factories(
         "test_agent_graph.py",
         "test_sse_stream.py",
         "test_approve_flow.py",
+        "test_seed_demo.py",
     ):
         return {"selector": asyncio.SelectorEventLoop}
     return None

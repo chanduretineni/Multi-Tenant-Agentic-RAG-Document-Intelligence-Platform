@@ -10,10 +10,42 @@ import argparse
 from datetime import timedelta
 
 from sqlalchemy import text
+from sqlalchemy.orm import Session
 
 from app.auth.api_keys import generate_api_key
 from app.db.models import ApiKey
 from app.db.session_sync import session_scope
+
+
+def ensure_tenant(session: Session, tenant_id: str) -> None:
+    session.execute(
+        text("INSERT INTO tenants (id, name) VALUES (:id, :id) ON CONFLICT DO NOTHING"),
+        {"id": tenant_id},
+    )
+    session.flush()
+
+
+def create_key(
+    session: Session,
+    tenant_id: str,
+    sub: str,
+    roles: list[str],
+    ttl: timedelta | None = None,
+) -> str:
+    """Insert an API key row (creating the tenant if needed) and return the plaintext key."""
+    key = generate_api_key(tenant_id, sub, roles, ttl)
+    ensure_tenant(session, key.tenant_id)
+    session.add(
+        ApiKey(
+            tenant_id=key.tenant_id,
+            sub=key.sub,
+            roles=key.roles,
+            key_prefix=key.key_prefix,
+            key_hash=key.key_hash,
+            expires_at=key.expires_at,
+        )
+    )
+    return key.plaintext
 
 
 def main() -> None:
@@ -26,25 +58,10 @@ def main() -> None:
 
     roles = [r.strip() for r in args.roles.split(",") if r.strip()]
     ttl = timedelta(days=args.ttl_days) if args.ttl_days is not None else None
-    key = generate_api_key(args.tenant, args.sub, roles, ttl)
 
     with session_scope() as session:
-        session.execute(
-            text("INSERT INTO tenants (id, name) VALUES (:id, :id) ON CONFLICT DO NOTHING"),
-            {"id": key.tenant_id},
-        )
-        session.flush()
-        session.add(
-            ApiKey(
-                tenant_id=key.tenant_id,
-                sub=key.sub,
-                roles=key.roles,
-                key_prefix=key.key_prefix,
-                key_hash=key.key_hash,
-                expires_at=key.expires_at,
-            )
-        )
-    print(key.plaintext)
+        plaintext = create_key(session, args.tenant, args.sub, roles, ttl)
+    print(plaintext)
 
 
 if __name__ == "__main__":

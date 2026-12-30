@@ -52,8 +52,7 @@ dev-beat:
 	celery -A app.worker.celery_app beat --loglevel=INFO
 
 seed:
-	docker compose up -d
-	$(PY) scripts/seed_demo.py --mode mock
+	docker compose up -d && $(PY) scripts/seed_demo.py --mode mock
 
 eval-t1:
 	pytest -m tier1_eval -q
