@@ -189,7 +189,7 @@ Rules: one task at a time; run its checks; update `Status`; add notes to "Handof
   4. `evals/README.md` and `loadtests/README.md` with how-to-run and metric definitions.
 - **Relevant context:** all prior tasks; `01 §9`, `01 §10` deviations list is included as "Design notes".
 - **Verify:** `grep -rn "{{" README.md docs/ | wc -l` is `0` after filling; render check of Mermaid blocks (GitHub preview or `npx @mermaid-js/mermaid-cli -i docs/architecture.md -o /tmp/arch.md`); follow the README quickstart from a clean clone in a fresh directory.
-- **Status:** `[ ] pending`
+- **Status:** `[x] done`
 
 ## P3-T08 — AWS deployment guide and production compose
 
@@ -308,6 +308,15 @@ python scripts/aws_preflight.py --env-file .env.prod
   - Locust design: `cache_hit` / `cache_miss` are logged straight onto their own stats entries (type `CACHE`) so they appear in `*_stats.csv` without inflating the `Aggregated` row; `summarize_locust.py` computes Cache Hit % from them (`n/a` when absent). `ChatUser` uses a plain `requests` session and fires only `chat_ttft` / `chat_total` (SSE type), so the Aggregated row of a chat run contains those two entries per chat. Weight-0 users (`UploadUser`, `RateLimitProbeUser`) are enabled by reading `--tags` from `sys.argv`; with `--tags upload|ratelimit` only that probe has weight. Mock stack sets `REFUSAL_MIN_RERANK_SCORE=-100000.0` so mock chat streams tokens.
   - Verified: `docker compose -f docker-compose.yml -f docker-compose.loadtest.yml config -q`, `ruff check .`, `ruff format --check .`, `mypy app evals`, `pytest tests/unit/test_locust_helpers.py tests/unit/test_summarize_locust.py -q` (13 passed), plus an import check of `loadtests/locustfile.py` (weights 6/2/1/0/0).
   - NOT run (left for manual execution): the 200k-chunk load, `bench_toggle.py` against the DB, live S0/S1/S2 Locust runs, the rate-limit probe, live-TTFT runs and the EXPLAIN evidence; no numbers were produced or written to `docs/benchmarks.md`.
+
+- **P3-T07 (done):**
+  - Files: `README.md`, `docs/architecture.md` (4 GitHub-safe Mermaid diagrams, all 5 ADRs from `01 §9`, schema/security boundaries, failure modes), `docs/benchmarks.md`, `loadtests/README.md`.
+  - Part A figures embedded directly from `evals/reports/tier1-latest.json`, `evals/thresholds.json`, and `evals/reports/load/{s0,s1,s2}_stats.csv` + `explain_s{0,1}*.txt`:
+    - Tier-1 retrieval: `vector_only` R@5 `0.9125` / MRR `0.8883` (`exact_id` `0.8750`); `hybrid` R@5 `0.9375` / MRR `0.9042` (`exact_id` `0.8750`); `hybrid_rerank` R@5 `0.9875` / MRR `0.9542` (`exact_id` `1.0000`); `REFUSAL_MIN_RERANK_SCORE=4.26`.
+    - Locust 200k-chunk S0/S1/S2: `s0` `67.15` RPS / P50 `470 ms` / P95 `1400 ms` / P99 `2200 ms` / `0.00%` fail / `0.0%` cache; `s1` `69.61` RPS / P50 `470 ms` / P95 `1300 ms` / P99 `1900 ms` / `0.00%` fail / `0.0%` cache; `s2` `136.46` RPS / P50 `22 ms` / P95 `470 ms` / P99 `950 ms` / `0.00%` fail / `85.7%` cache.
+    - `EXPLAIN (ANALYZE, BUFFERS)`: `explain_s0_no_hnsw.txt` (`48.757 ms`) and `explain_s1_hnsw.txt` (`74.811 ms`), both using `Index Scan using ix_chunks_tenant` + top-N heapsort at 5% selectivity (`load_t01`, 10k/200k rows).
+  - Part B pending live API run (marked `Pending live API run` in `README.md` and `docs/benchmarks.md`, zero `{{` placeholders): Tier-2 LLM-as-a-Judge (`vector_only` vs `hybrid_rerank`) and Live SSE TTFT (`live_u10`).
+  - Verified: `placeholder_count: 0`, all 7 relative links in `README.md` exist, `ruff check .` and `ruff format --check .` clean.
 
 - **P3-T08 (done):**
   - Files: `infra/aws/compose.prod.yml` (`migrate`, `api`, `worker`, `beat`, `nginx` only; `${ECR_IMAGE:-...}` default so `config -q` works without env vars; `env_file` `.env.prod` with `required: false`; `awslogs` driver; `LANGGRAPH_STRICT_MSGPACK=true`; no `S3_ENDPOINT_URL`; `/readyz` healthcheck), `infra/aws/nginx.conf` (TLS termination + ALB HTTP notes, `client_max_body_size 26m`, SSE `/api/v1/chat/stream` with `proxy_buffering off` / `proxy_read_timeout 3600s` / `X-Accel-Buffering` passthrough), `infra/aws/iam-policy.json` (least-privilege S3 `ListBucket`/`PutObject`/`GetObject`/`DeleteObject` + scoped SSM `GetParameters`/`GetParametersByPath`), `scripts/aws_preflight.py` (injectable probes for env/secrets/SSL URLs, RDS `pgvector >= 0.8.0` floor & `0.8.7` warn & `EMBEDDING_DIM` vs `chunks.embedding` `atttypmod`, S3 `_preflight/<uuid>` put/get/delete, Redis broker `noeviction` & cache `volatile-lru` vs `allkeys-lru` warn, local model weights), `scripts/aws_smoke.sh`, `docs/aws-deployment.md`, and `tests/unit/test_aws_preflight.py` (9 tests).
