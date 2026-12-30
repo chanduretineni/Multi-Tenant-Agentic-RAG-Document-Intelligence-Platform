@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, File, Form, Request, Response, UploadFil
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import get_storage
+from app.api.deps import get_storage, rate_limit
 from app.api.schemas import DocumentOut, UploadResponse
 from app.auth.deps import require_auth
 from app.core.context import AuthContext
@@ -22,6 +22,7 @@ router = APIRouter(prefix="/documents", tags=["documents"])
     "",
     response_model=UploadResponse,
     status_code=status.HTTP_202_ACCEPTED,
+    dependencies=[Depends(rate_limit("RATE_COST_UPLOAD"))],
 )
 async def upload_document(
     request: Request,

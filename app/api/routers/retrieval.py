@@ -5,6 +5,7 @@ from fastapi.params import Depends as DependsParam
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.api.deps import rate_limit
 from app.auth.deps import require_auth
 from app.config import get_settings
 from app.core.context import AuthContext
@@ -14,9 +15,8 @@ from app.retrieval.service import RetrievalService, repo_factory_from_session
 
 router = APIRouter(prefix="/retrieval", tags=["retrieval"])
 
-# Hook for P2-T05: append the rate-limit dependency (RATE_COST_SEARCH) here. It may read
-# get_auth_context(): AuthContextMiddleware has already rejected unauthenticated requests.
-SEARCH_DEPENDENCIES: list[DependsParam] = []
+# AuthContextMiddleware has already rejected unauthenticated requests, so no bucket is created.
+SEARCH_DEPENDENCIES: list[DependsParam] = [Depends(rate_limit("RATE_COST_SEARCH"))]
 
 
 class SearchRequest(BaseModel):

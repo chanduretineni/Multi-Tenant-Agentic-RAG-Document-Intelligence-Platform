@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.api.routers import debug, documents, health, jobs, retrieval
 from app.auth.middleware import AuthContextMiddleware, RequestIdMiddleware
+from app.cache.rate_limiter import TokenBucketLimiter
 from app.cache.redis_client import get_async_redis
 from app.cache.retrieval_cache import RetrievalCache
 from app.config import get_settings
@@ -36,6 +37,7 @@ def create_app(
         app.state.reranker = build_reranker(settings)
         redis_client = get_async_redis(settings)
         app.state.retrieval_cache = RetrievalCache(redis_client, settings)
+        app.state.rate_limiter = TokenBucketLimiter(redis_client, settings)
 
         if session_factory is not None:
             sm = session_factory()
