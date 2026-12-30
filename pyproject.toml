@@ -63,7 +63,7 @@ select = ["E", "F", "I", "UP", "B", "ASYNC", "S"]
 
 [tool.mypy]
 python_version = "3.12"
-files = ["app"]
+files = ["app", "evals"]
 strict = true
 plugins = ["pydantic.mypy"]
 
