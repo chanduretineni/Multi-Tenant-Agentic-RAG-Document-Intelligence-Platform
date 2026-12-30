@@ -19,6 +19,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.dialects.postgresql import ARRAY, CHAR, TIMESTAMP, TSVECTOR, UUID
 from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.schema import conv
 
 from app.config import get_settings
 from app.db.base import Base
@@ -193,3 +194,53 @@ class Chunk(Base):
             persisted=True,
         ),
     )
+
+
+class ChatThread(Base):
+    __tablename__ = "chat_threads"
+
+    thread_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True)
+    tenant_id: Mapped[str] = mapped_column(ForeignKey("tenants.id"), nullable=False)
+    created_by: Mapped[str] = mapped_column(Text, nullable=False)
+    pending_ticket_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    created_at: Mapped[datetime] = _ts()
+    last_activity_at: Mapped[datetime] = _ts()
+
+
+class ComplianceTicket(Base):
+    __tablename__ = "compliance_tickets"
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "idempotency_key", name="uq_ticket_idem"),
+        UniqueConstraint("tenant_id", "ticket_ref", name="uq_ticket_ref"),
+        CheckConstraint("severity IN ('low','medium','high','critical')", name="severity"),
+        CheckConstraint("status IN ('pending_approval','approved','rejected')", name="status"),
+        CheckConstraint(
+            "(status = 'pending_approval' AND reviewed_by IS NULL AND reviewed_at IS NULL) "
+            "OR (status <> 'pending_approval' AND reviewed_by IS NOT NULL "
+            "AND reviewed_at IS NOT NULL)",
+            name=conv("ck_ticket_review_audit"),
+        ),
+        Index("ix_tickets_tenant_status", "tenant_id", "status"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, server_default=_UUID_DEFAULT
+    )
+    tenant_id: Mapped[str] = mapped_column(ForeignKey("tenants.id"), nullable=False)
+    ticket_ref: Mapped[str] = mapped_column(Text, nullable=False)
+    thread_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("chat_threads.thread_id"), nullable=False
+    )
+    idempotency_key: Mapped[str] = mapped_column(Text, nullable=False)
+    title: Mapped[str] = mapped_column(Text, nullable=False)
+    description: Mapped[str] = mapped_column(Text, nullable=False)
+    severity: Mapped[str] = mapped_column(Text, nullable=False)
+    related_doc_slugs: Mapped[list[str]] = mapped_column(
+        ARRAY(Text), nullable=False, server_default=text("'{}'")
+    )
+    status: Mapped[str] = mapped_column(Text, nullable=False, server_default="pending_approval")
+    created_by: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = _ts()
+    reviewed_by: Mapped[str | None] = mapped_column(Text)
+    reviewed_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True))
+    decision_reason: Mapped[str | None] = mapped_column(Text)
